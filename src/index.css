@@ -1,5 +1,5 @@
 /* ===== Foundation =========================================================
-   A soft instrument: near-black ground with a faint green cast, rounded
+   A soft instrument: a deep navy ground, rounded
    surfaces lifted by soft shadows, pill-shaped controls, and one mint accent
    for actions and the number that matters. Lime / amber / coral appear only
    as status. Exact numbers stay exact; only the shapes got friendlier. */
@@ -14,26 +14,26 @@
 :root {
   color-scheme: dark;
 
-  --bg: #0a0e0d;
-  --surface: #141c19;
-  --surface-2: #1d2724;
-  --line: #24302c;
-  --line-strong: #33413c;
-  --text: #e9efed;
-  --muted: #98a6a1;
-  --faint: #879590;
+  --bg: #111b30;
+  --surface: #1b2844;
+  --surface-2: #25345a;
+  --line: #2c3c62;
+  --line-strong: #3d5080;
+  --text: #f2f6fc;
+  --muted: #aab8d0;
+  --faint: #94a3bf;
 
-  --accent: #4dd8b4;
+  --accent: #5ce6c2;
   --accent-ink: #032a20;
   --accent-soft: color-mix(in oklab, var(--accent) 14%, transparent);
 
-  --ok: #a3dd5c;
-  --warn: #f2c14e;
-  --bad: #ff7366;
+  --ok: #b4ec74;
+  --warn: #f7cc5e;
+  --bad: #ff8577;
   /* Older names, kept so existing class rules keep working. */
-  --green: #a3dd5c;
-  --yellow: #f2c14e;
-  --red: #ff7366;
+  --green: #b4ec74;
+  --yellow: #f7cc5e;
+  --red: #ff8577;
 
   --font-display: "Nunito", ui-rounded, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -43,7 +43,7 @@
   --radius-pill: 999px;
   /* Soft lift instead of hairlines: a faint top highlight plus a long, low
      shadow that reads as depth on a dark ground. */
-  --lift: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 12px 28px -16px rgba(0, 0, 0, 0.85);
+  --lift: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 14px 30px -16px rgba(2, 6, 18, 0.8);
   --focus-ring: 0 0 0 3px color-mix(in oklab, var(--accent) 45%, transparent);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -138,7 +138,7 @@ textarea {
   background: color-mix(in oklab, var(--bg) 86%, transparent);
   -webkit-backdrop-filter: saturate(1.4) blur(18px);
   backdrop-filter: saturate(1.4) blur(18px);
-  box-shadow: 0 1px 0 var(--line), 0 10px 24px -18px rgba(0, 0, 0, 0.9);
+  box-shadow: 0 1px 0 var(--line), 0 10px 24px -18px rgba(2, 6, 18, 0.9);
 }
 
 .topbar h1 {
@@ -1083,7 +1083,7 @@ textarea {
   margin: 0 auto;
   background: var(--surface);
   border-radius: 28px 28px 0 0;
-  box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 -12px 32px rgba(2, 6, 18, 0.55);
   padding: 16px 18px;
   padding-bottom: max(env(safe-area-inset-bottom), 14px);
   display: flex;
@@ -1380,7 +1380,7 @@ textarea {
   gap: 12px;
   background: color-mix(in oklab, var(--accent) 16%, var(--bg));
   border-radius: var(--radius-sm);
-  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.9);
+  box-shadow: 0 10px 24px -14px rgba(2, 6, 18, 0.9);
   padding: 8px 8px 8px 16px;
   margin-bottom: 14px;
   font-size: 0.9rem;
@@ -1513,7 +1513,7 @@ textarea {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(2, 6, 18, 0.55);
   animation: sheet-fade 0.25s var(--ease-out);
 }
 
@@ -1526,7 +1526,7 @@ textarea {
   background: var(--surface);
   border-radius: 28px 28px 0 0;
   padding: 8px 20px max(env(safe-area-inset-bottom), 20px);
-  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 -10px 40px rgba(2, 6, 18, 0.5);
   animation: sheet-rise 0.42s var(--ease-out);
 }
 
@@ -1640,8 +1640,8 @@ textarea {
 }
 
 @keyframes sheet-fade {
-  from { background: rgba(0, 0, 0, 0); }
-  to   { background: rgba(0, 0, 0, 0.55); }
+  from { background: rgba(2, 6, 18, 0); }
+  to   { background: rgba(2, 6, 18, 0.55); }
 }
 
 /* ===== Today: dose readout ============================================== */
@@ -1729,10 +1729,10 @@ textarea {
   width: 100%;
   min-height: 52px;
   padding: 6px 6px 6px 18px;
-  background: #24302c;
+  background: #2e4070;
   color: var(--text);
   border-radius: var(--radius-pill);
-  box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.9);
+  box-shadow: 0 14px 34px -12px rgba(2, 6, 18, 0.9);
   font-size: 0.92rem;
   font-weight: 600;
   animation: toast-in 0.45s var(--ease-spring);
@@ -1793,7 +1793,7 @@ textarea {
   margin: 0 auto;
   background: var(--surface);
   border-radius: 28px 28px 0 0;
-  box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 -12px 32px rgba(2, 6, 18, 0.55);
   padding: 20px 20px max(env(safe-area-inset-bottom), 18px);
   animation: sheet-rise 0.42s var(--ease-out);
 }
@@ -1834,4 +1834,196 @@ textarea {
 
 .bac-card .today-recon-warn {
   margin-top: 14px;
+}
+
+/* ===== Today summary: progress ring, week strip, two glance tiles ========= */
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.summary-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.summary-hero-top {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.ring {
+  flex: none;
+}
+
+.ring-track {
+  fill: none;
+  stroke: var(--surface-2);
+  stroke-width: 8;
+}
+
+.ring-fill {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 8;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.6s var(--ease-out);
+}
+
+.ring-check {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ring-count {
+  fill: var(--text);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 850;
+  line-height: 1.15;
+}
+
+.summary-sub {
+  margin: 2px 0 0;
+  font-size: 0.95rem;
+}
+
+.summary-count {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.week-strip {
+  list-style: none;
+  margin: 0;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+}
+
+.week-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.week-day-name {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.week-day.is-today .week-day-name {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.week-day-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-pill);
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.week-day.is-future .week-day-dot {
+  background: transparent;
+  color: var(--faint);
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+}
+
+.week-day.is-hit .week-day-dot {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.week-day-dot svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.week-day.is-today:not(.is-hit) .week-day-dot {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.summary-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.summary-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px 18px;
+  min-width: 0;
+}
+
+.tile-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.tile-value {
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.tile-unit {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin-left: 4px;
+}
+
+.tile-name,
+.tile-site {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tile-site {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 850;
+  line-height: 1.2;
+}
+
+.tile-meta {
+  font-size: 0.82rem;
 }

@@ -16,6 +16,7 @@ import {
   scheduleLabel,
 } from "../lib/scheduleCalc.js";
 import { fmtShort, fmtTime } from "../lib/format.js";
+import TodaySummary from "../components/TodaySummary.jsx";
 
 // On Today the status sits beside the compound's name, so it says what it's
 // about: the vial, not the compound.
@@ -83,6 +84,7 @@ export default function TodayScreen({
   onGoToStack,
   justLoggedId,
   onToast,
+  siteDates,
 }) {
   const banner = (
     <BacWaterBanner bacWater={bacWater} setBacWater={setBacWater} onToast={onToast} />
@@ -134,6 +136,8 @@ export default function TodayScreen({
       <p className="today-date muted">{todayLabel()}</p>
 
       {banner}
+
+      <TodaySummary stack={stack} doses={doses} dueToday={dueToday} siteDates={siteDates} />
 
       {dueToday.length === 0 && onBreak.length === 0 && (
         <div className="card today-empty">

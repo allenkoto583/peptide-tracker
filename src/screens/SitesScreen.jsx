@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocalStorageState } from "../hooks/useLocalStorageState.js";
 import { fmtShort } from "../lib/format.js";
+import { DEFAULT_SITE_LIST } from "../lib/sites.js";
 
 const VW = 200;
 const VH = 480;
@@ -62,25 +63,11 @@ const BODY_POINTS = [
 
 const BODY_PATH = catmullRomClosed(BODY_POINTS);
 
-const DEFAULT_SITE_LIST = [
-  { id: "upper-left",   label: "Upper left",     x: 76,  y: 156, view: "front" },
-  { id: "upper-right",  label: "Upper right",    x: 124, y: 156, view: "front" },
-  { id: "loveh-left",   label: "Love handles L", x: 66,  y: 196, view: "front" },
-  { id: "loveh-right",  label: "Love handles R", x: 134, y: 196, view: "front" },
-  { id: "mid-left",     label: "Mid left",       x: 78,  y: 214, view: "front" },
-  { id: "mid-right",    label: "Mid right",      x: 122, y: 214, view: "front" },
-  { id: "lower-left",   label: "Lower abd. L",   x: 80,  y: 242, view: "front" },
-  { id: "lower-right",  label: "Lower abd. R",   x: 120, y: 242, view: "front" },
-  { id: "glute-left",   label: "Glute L",        x: 80,  y: 270, view: "back" },
-  { id: "glute-right",  label: "Glute R",        x: 120, y: 270, view: "back" },
-  { id: "thigh-left",   label: "Upper thigh L",  x: 76,  y: 324, view: "back" },
-  { id: "thigh-right",  label: "Upper thigh R",  x: 124, y: 324, view: "back" },
-];
 
 const STATUS_C = {
-  clear: { fill: "rgba(163,221,92,0.26)",  stroke: "#a3dd5c", text: "#d6f2b4", word: "clear" },
-  close: { fill: "rgba(242,193,78,0.28)",  stroke: "#f2c14e", text: "#fae3ab", word: "almost rested" },
-  soon:  { fill: "rgba(255,115,102,0.28)", stroke: "#ff7366", text: "#ffc2bb", word: "needs more rest" },
+  clear: { fill: "rgba(180,236,116,0.26)",  stroke: "#b4ec74", text: "#ddf6c0", word: "clear" },
+  close: { fill: "rgba(247,204,94,0.28)",  stroke: "#f7cc5e", text: "#fbe6b4", word: "almost rested" },
+  soon:  { fill: "rgba(255,133,119,0.28)", stroke: "#ff8577", text: "#ffc9c2", word: "needs more rest" },
 };
 
 function usedText(days) {
@@ -334,46 +321,46 @@ export default function SitesScreen({
           onPointerDown={onSvgPointerDown} onPointerMove={onSvgPointerMove}
           onPointerUp={onSvgPointerUp} onPointerLeave={onSvgPointerUp}>
 
-          <ellipse cx="100" cy="34" rx="21" ry="22" fill="#18211e" stroke="#33413c" strokeWidth="1.5"/>
-          <path d={bodyPath} fill="#18211e" stroke="#33413c" strokeWidth="1.5" strokeLinejoin="round"/>
+          <ellipse cx="100" cy="34" rx="21" ry="22" fill="#1f2d4d" stroke="#3d5080" strokeWidth="1.5"/>
+          <path d={bodyPath} fill="#1f2d4d" stroke="#3d5080" strokeWidth="1.5" strokeLinejoin="round"/>
 
           {view === "front" && <>
             {/* collarbone */}
-            <path d="M 100 76 C 86.8 79, 76 80, 61.6 82" fill="none" stroke="#2a3532" strokeWidth="1"/>
-            <path d="M 100 76 C 113.2 79, 124 80, 138.4 82" fill="none" stroke="#2a3532" strokeWidth="1"/>
+            <path d="M 100 76 C 86.8 79, 76 80, 61.6 82" fill="none" stroke="#33466f" strokeWidth="1"/>
+            <path d="M 100 76 C 113.2 79, 124 80, 138.4 82" fill="none" stroke="#33466f" strokeWidth="1"/>
             {/* chest / pectoral hint */}
-            <path d="M 68.8 98 C 80.8 110, 91.6 112, 100 110" fill="none" stroke="#2a3532" strokeWidth="0.8"/>
-            <path d="M 131.2 98 C 119.2 110, 108.4 112, 100 110" fill="none" stroke="#2a3532" strokeWidth="0.8"/>
+            <path d="M 68.8 98 C 80.8 110, 91.6 112, 100 110" fill="none" stroke="#33466f" strokeWidth="0.8"/>
+            <path d="M 131.2 98 C 119.2 110, 108.4 112, 100 110" fill="none" stroke="#33466f" strokeWidth="0.8"/>
             {/* sternum / centerline down to navel */}
-            <path d="M 100 84 C 101.2 118, 98.8 158, 100 190" fill="none" stroke="#2a3532" strokeWidth="0.7"/>
+            <path d="M 100 84 C 101.2 118, 98.8 158, 100 190" fill="none" stroke="#33466f" strokeWidth="0.7"/>
             {/* navel */}
-            <ellipse cx="100" cy="196" rx="2.4" ry="3.4" fill="none" stroke="#3a4843" strokeWidth="1.3"/>
+            <ellipse cx="100" cy="196" rx="2.4" ry="3.4" fill="none" stroke="#46598a" strokeWidth="1.3"/>
             {/* knee creases */}
-            <path d="M 54.4 356 C 59.2 362, 61.6 368, 59.2 374" fill="none" stroke="#2a3532" strokeWidth="0.7"/>
-            <path d="M 145.6 356 C 140.8 362, 138.4 368, 140.8 374" fill="none" stroke="#2a3532" strokeWidth="0.7"/>
+            <path d="M 54.4 356 C 59.2 362, 61.6 368, 59.2 374" fill="none" stroke="#33466f" strokeWidth="0.7"/>
+            <path d="M 145.6 356 C 140.8 362, 138.4 368, 140.8 374" fill="none" stroke="#33466f" strokeWidth="0.7"/>
           </>}
 
           {view === "back" && <>
             {/* spine */}
-            <path d="M 100 74 C 101.2 130, 98.8 195, 100 252" fill="none" stroke="#2a3532" strokeWidth="1.1"/>
+            <path d="M 100 74 C 101.2 130, 98.8 195, 100 252" fill="none" stroke="#33466f" strokeWidth="1.1"/>
             {/* shoulder blades */}
-            <path d="M 80.8 102 C 70 110, 68.8 126, 79.6 138" fill="none" stroke="#2a3532" strokeWidth="0.9"/>
-            <path d="M 119.2 102 C 130 110, 131.2 126, 120.4 138" fill="none" stroke="#2a3532" strokeWidth="0.9"/>
+            <path d="M 80.8 102 C 70 110, 68.8 126, 79.6 138" fill="none" stroke="#33466f" strokeWidth="0.9"/>
+            <path d="M 119.2 102 C 130 110, 131.2 126, 120.4 138" fill="none" stroke="#33466f" strokeWidth="0.9"/>
             {/* lower-back dimples */}
-            <circle cx="88" cy="244" r="1.3" fill="#2a3532"/>
-            <circle cx="112" cy="244" r="1.3" fill="#2a3532"/>
+            <circle cx="88" cy="244" r="1.3" fill="#33466f"/>
+            <circle cx="112" cy="244" r="1.3" fill="#33466f"/>
             {/* gluteal cleft */}
-            <path d="M 100 254 L 100 292" stroke="#2a3532" strokeWidth="1.1" fill="none"/>
+            <path d="M 100 254 L 100 292" stroke="#33466f" strokeWidth="1.1" fill="none"/>
             {/* gluteal folds */}
-            <path d="M 59.2 292 C 71.2 302, 88 302, 98.8 293" fill="none" stroke="#2a3532" strokeWidth="0.9"/>
-            <path d="M 140.8 292 C 128.8 302, 112 302, 101.2 293" fill="none" stroke="#2a3532" strokeWidth="0.9"/>
+            <path d="M 59.2 292 C 71.2 302, 88 302, 98.8 293" fill="none" stroke="#33466f" strokeWidth="0.9"/>
+            <path d="M 140.8 292 C 128.8 302, 112 302, 101.2 293" fill="none" stroke="#33466f" strokeWidth="0.9"/>
             {/* knee creases */}
-            <path d="M 54.4 356 C 59.2 362, 61.6 368, 59.2 374" fill="none" stroke="#2a3532" strokeWidth="0.7"/>
-            <path d="M 145.6 356 C 140.8 362, 138.4 368, 140.8 374" fill="none" stroke="#2a3532" strokeWidth="0.7"/>
+            <path d="M 54.4 356 C 59.2 362, 61.6 368, 59.2 374" fill="none" stroke="#33466f" strokeWidth="0.7"/>
+            <path d="M 145.6 356 C 140.8 362, 138.4 368, 140.8 374" fill="none" stroke="#33466f" strokeWidth="0.7"/>
           </>}
 
-          <text x="20" y="150" textAnchor="middle" fill="#98a6a1" fontSize="11" fontWeight="700" fontFamily="Nunito,-apple-system,BlinkMacSystemFont,sans-serif" aria-hidden="true">L</text>
-          <text x="180" y="150" textAnchor="middle" fill="#98a6a1" fontSize="11" fontWeight="700" fontFamily="Nunito,-apple-system,BlinkMacSystemFont,sans-serif" aria-hidden="true">R</text>
+          <text x="20" y="150" textAnchor="middle" fill="#aab8d0" fontSize="11" fontWeight="700" fontFamily="Nunito,-apple-system,BlinkMacSystemFont,sans-serif" aria-hidden="true">L</text>
+          <text x="180" y="150" textAnchor="middle" fill="#aab8d0" fontSize="11" fontWeight="700" fontFamily="Nunito,-apple-system,BlinkMacSystemFont,sans-serif" aria-hidden="true">R</text>
 
           {viewSites.map((site) => {
             const days   = daysSince(dates[site.id] ?? null);
@@ -400,11 +387,11 @@ export default function SitesScreen({
                  style={{ cursor: editMode ? (isDrag ? "grabbing" : "grab") : "pointer" }}>
                 <circle cx={site.x} cy={site.y} r={15} fill="transparent"/>
                 {isRested && (
-                  <circle cx={site.x} cy={site.y} r={17} fill="none" stroke="#4dd8b4"
+                  <circle cx={site.x} cy={site.y} r={17} fill="none" stroke="#5ce6c2"
                     strokeWidth="1.5" strokeDasharray="2.5 2.5" opacity="0.9"/>
                 )}
                 <circle className="site-bubble" cx={site.x} cy={site.y} r={13} fill={c.fill}
-                  stroke={isSel || isDrag || isActive ? "#4dd8b4" : c.stroke}
+                  stroke={isSel || isDrag || isActive ? "#5ce6c2" : c.stroke}
                   strokeWidth={isSel || isDrag || isActive ? 2.5 : 1.5}
                   strokeDasharray={editMode && !isDrag && !isSel ? "3 2" : undefined}/>
                 <text x={site.x} y={site.y + 0.5} textAnchor="middle" dominantBaseline="middle"
@@ -418,7 +405,7 @@ export default function SitesScreen({
                   <g onPointerDown={(e) => resetDate(site.id, e)} style={{ cursor: "pointer" }}
                      aria-hidden="true">
                     <circle cx={site.x + 10} cy={site.y - 10} r={11} fill="transparent"/>
-                    <circle cx={site.x + 10} cy={site.y - 10} r={6.5} fill="#ff7366" stroke="#0a0e0d" strokeWidth="1"/>
+                    <circle cx={site.x + 10} cy={site.y - 10} r={6.5} fill="#ff8577" stroke="#111b30" strokeWidth="1"/>
                     <text x={site.x + 10} y={site.y - 9.5} textAnchor="middle" dominantBaseline="middle"
                       fill="#2b0602" fontSize="9" fontWeight="bold"
                       fontFamily="-apple-system,BlinkMacSystemFont,sans-serif"

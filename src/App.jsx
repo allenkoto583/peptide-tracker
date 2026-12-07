@@ -196,6 +196,7 @@ export default function App() {
           onGoToStack={() => setTab("stack")}
           justLoggedId={justLoggedId}
           onToast={showToast}
+          siteDates={siteDates}
         />
       );
     if (tab === "stack")

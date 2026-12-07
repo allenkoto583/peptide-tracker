@@ -4,21 +4,21 @@ The Peptide Tracker is a soft instrument: the numbers are exact, the shapes are 
 
 ## Scene
 
-One person, on an iPhone, often in low light: first thing in the morning, or at injection time in a bathroom. That's why the theme is dark: near-black ground, bright meaningful color, nothing glaring.
+One person, on an iPhone, often in low light: first thing in the morning, or at injection time in a bathroom. That's why the theme is dark: a deep navy ground (lifted from the app's first look), bright meaningful color, nothing glaring. Navy rather than black keeps it friendly and lets cards read as soft layers.
 
-## Color
+## Colors
 
 Restrained strategy: tinted neutrals plus one accent; status hues appear only when something needs attention.
 
 | Token | Value | Job |
 |---|---|---|
-| `--bg` | `#0a0e0d` | Ground, near-black with a faint green cast. Also the theme color in the manifest and `<meta name="theme-color">`. |
-| `--surface` | `#141c19` | Cards, sheets, grouped lists, the search field |
-| `--surface-2` | `#1d2724` | Inputs, scale tracks, nested areas |
-| `--line` / `--line-strong` | `#24302c` / `#33413c` | Row separators inside grouped lists; outlines only where needed (day chips) |
-| `--text` / `--muted` / `--faint` | `#e9efed` / `#98a6a1` / `#879590` | Text tiers. `--faint` is for non-essential text only (disclaimer, inactive tabs, placeholders). Lowest checked pair: faint on surface-2, 4.9:1. |
-| `--accent` | `#4dd8b4` (mint) | Primary actions, the active tab, the number you act on, scale fills. Text on the accent is `--accent-ink` `#032a20` (8.7:1). `--accent-soft` (14% mint) fills secondary buttons and the active tab capsule. |
-| `--ok` / `--warn` / `--bad` | `#a3dd5c` / `#f2c14e` / `#ff7366` | Status only: fresh/clear, expiring/close, expired/too soon. Lime, not mint, so "good" never reads as "tap me". |
+| `--bg` | `#111b30` | Ground, deep navy. Also the theme color in the manifest and `<meta name="theme-color">`. |
+| `--surface` | `#1b2844` | Cards, sheets, grouped lists, the search field |
+| `--surface-2` | `#25345a` | Inputs, scale tracks, nested areas |
+| `--line` / `--line-strong` | `#2c3c62` / `#3d5080` | Row separators inside grouped lists; outlines only where needed (day chips) |
+| `--text` / `--muted` / `--faint` | `#f2f6fc` / `#aab8d0` / `#94a3bf` | Text tiers. `--faint` is for non-essential text only (disclaimer, inactive tabs, placeholders). Lowest checked pair: faint on surface-2, 4.8:1. |
+| `--accent` | `#5ce6c2` (mint) | Primary actions, the active tab, the number you act on, scale fills. Text on the accent is `--accent-ink` `#032a20` (10:1). `--accent-soft` (14% mint) fills secondary buttons and the active tab capsule. |
+| `--ok` / `--warn` / `--bad` | `#b4ec74` / `#f7cc5e` / `#ff8577` | Status only: fresh/clear, expiring/close, expired/too soon. Lime, not mint, so "good" never reads as "tap me". |
 
 Rules:
 - Status is a dot plus a label on a 14% tint of the same hue (`.status`, `.recon-status`). Warnings (`.notice`, `.today-recon-warn`, `.sites-warning`) are a sentence with a dot, on a 9% status tint over `--surface-2`.
@@ -29,7 +29,7 @@ Rules:
 - Radii: cards and grouped lists `--radius` 24px; inputs, notices and inner panels `--radius-sm` 16px; buttons, chips, segmented controls, status labels and the search field are full pills (`--radius-pill`). Sheets have 28px top corners.
 - Cards have no border. They lift with `--lift`: a faint top highlight plus a long, low, offset shadow. The primary button carries a soft mint drop shadow (offset and blurred, not a halo).
 
-## Type
+## Typography
 
 - **Display / numerals:** Nunito, self-hosted variable font (`src/assets/fonts/nunito-var-latin.woff2`, weight 200–1000), precached by the service worker; `ui-rounded` (SF Pro Rounded) is the fallback. Screen titles 2.1rem at 850. Card and section titles 1.15–1.35rem at 800–850. The dose readout 3.3rem at 900, in mint.
 - **Body:** the system stack (`-apple-system…`), so it feels native on iOS.
@@ -42,6 +42,7 @@ Rules:
 
 ## Components
 
+- **Today summary** (`src/components/TodaySummary.jsx`): a hero card with a mint progress ring (doses done of doses due; a check when all are logged), the headline ("1 to go" / "All logged" / "Rest day") and what's next, then a Monday-first week strip (mint filled circle with a check on days with a logged dose, a mint outline on today, outlined circles for days ahead). Below it two glance tiles side by side: Last dose and Next site (the most rested site). Inspired by how GLP-1 trackers put the day's status above the dose list.
 - **Top bar:** large title on the ground, gear button (44pt) at the right. Sticky; once content scrolls beneath it, it gains a blur and a hairline.
 - **Tab bar:** drawn line icons (`src/components/Icon.jsx`: 24px grid, 1.8 stroke, round caps) and 12px labels. The active tab's icon sits in a mint-tinted capsule. Tapping the active tab scrolls to the top; switching tabs always starts at the top.
 - **Buttons:** primary is a mint pill, 44px+ (52px when full-width). Secondary (`.link-button`) is a tinted pill, 44pt tall: mint by default, `.neutral` for Cancel-type actions, `.danger` for Remove. Destructive confirms are solid coral.
