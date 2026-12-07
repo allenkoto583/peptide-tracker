@@ -100,11 +100,19 @@ Original plan:
 - Morning card on app open; chat with typed tools; red-flag filter; number check; a 30–50 scenario test set.
 - Models: Sonnet 5.5 (`claude-sonnet-5-5`) for photos and chat, Haiku 5.5 (`claude-haiku-5-5`) for daily cards. API key in the Worker, with a daily call cap.
 
-### Phase 5: Proactive delivery
+### Phase 5: Proactive delivery (not started: waiting on the owner's decision)
 
 - Scheduled morning card and evening review via Web Push (works only for the installed Home Screen app, iOS 16.4+). Requires a daily summary of peptide data on the server, so decide first whether on-open cards are enough.
 
-### Phase 6: Publishing (optional, later)
+Assessment (Dec 6, 2026), so the owner can decide:
+- **What it would take**: the app asks for notification permission (only from a button tap, an iOS rule) and gives the Worker a push subscription; the Worker gets a VAPID key pair (two more secrets) and a morning cron; the service worker shows the notification. About a day of work.
+- **The catch**: the morning note is computed on the phone from data that lives only on the phone. For a push to say anything useful ("down 1.2 lb a week, your ladder rules are met"), the phone would have to upload a daily summary of dose, weight, food and side-effect data to the Worker. Today the Worker holds only Withings / WHOOP data. A push that just says "Good morning, open the app" needs no data upload.
+- **Recommendation**: use the on-open "This morning" card for a couple of weeks first. If you find you want a nudge, start with a plain reminder push (no health data leaves the phone), e.g. "Log your weigh-in" at a time you pick, and only add a data summary if that isn't enough.
+- **Decide**: (1) on-open only, (2) plain reminders, or (3) full morning note by push (uploads a daily summary). Also: the iPhone's iOS version (needs 16.4+).
+
+### Phase 6: Publishing (optional, later; not started)
+
+Nothing to build until the owner decides to publish. What's already set up for it: personal mode is a switch (Settings), the app never invents a dose, all data stays on the phone, AI keys stay on a server. The list below is what a public release would still need:
 
 - Accounts, subscriptions (RevenueCat / StoreKit or Stripe), Capacitor wrapper + HealthKit, privacy policy, in-app account deletion.
 - Personal mode (dose ladder) off; reconstitution calculator reframed or removed (App Store guideline 1.4.2 has removed calculators from peptide apps).
