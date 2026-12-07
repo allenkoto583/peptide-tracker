@@ -56,6 +56,14 @@
 //     note                    string   extra context
 //   }
 //
+//   pk: {                         // optional; only where human data exists
+//     halfLifeH     number         elimination half-life, hours
+//     tmaxH         number | null  time to peak after a dose, hours
+//     assumedTmaxH  number         used when tmaxH isn't published
+//     confidence    "label" | "low"
+//     note, sourceUrl
+//   }                             // drives the estimated level curve
+//
 //   sources      { label, url }[]   where the info came from
 //
 // ---------------------------------------------------------------------------
@@ -94,6 +102,17 @@ export const peptides = [
       offDays: 30,
       continuous: true,
       note: "Trials titrate continuously rather than cycling, so this is marked continuous. The on/off numbers are only a fallback if you choose to cycle it.",
+    },
+    pk: {
+      // Estimated level curve. Half-life from Lilly's phase 1 summary; the
+      // time to peak isn't published, so the curve assumes tirzepatide's
+      // (about 24 h) and is labeled low confidence.
+      halfLifeH: 144,
+      tmaxH: null,
+      assumedTmaxH: 24,
+      confidence: "low",
+      note: "Half-life about 6 days (phase 1). Time to peak isn't published; this model assumes 24 hours.",
+      sourceUrl: "https://medical.lilly.com/us/products/answers/what-is-retatrutide-233361",
     },
     shelfLife: {
       reconstitutedFridgeDays: 30,
@@ -369,6 +388,14 @@ export const peptides = [
       offDays: 30,
       continuous: true,
       note: "Taken continuously for weight management, so this is marked continuous. The on/off numbers are only a fallback if you choose to cycle it.",
+    },
+    pk: {
+      // From the Wegovy label: half-life about one week, peak 1–3 days.
+      halfLifeH: 168,
+      tmaxH: 48,
+      confidence: "label",
+      note: "Half-life about 1 week and peak at 1–3 days, from the Wegovy label.",
+      sourceUrl: "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/215256s029lbl.pdf",
     },
     shelfLife: {
       reconstitutedFridgeDays: 28,

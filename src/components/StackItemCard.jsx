@@ -9,6 +9,8 @@ import {
 } from "../lib/scheduleCalc.js";
 import { fmtShort } from "../lib/format.js";
 import EditStackItemForm from "./EditStackItemForm.jsx";
+import LadderStatus from "./LadderStatus.jsx";
+import { resolvedPhases } from "../lib/protocol.js";
 
 function todayISO() {
   const d = new Date();
@@ -21,7 +23,16 @@ const STATUS_LABEL = { fresh: "Fresh", warning: "Expiring soon", expired: "Expir
 // Displays one saved peptide in the stack: your dose, the units to draw, the
 // timing/frequency you entered, where you are in the on/off cycle, and the
 // recon tracker.
-export default function StackItemCard({ item, onRemove, onUpdate, onStartNextCycle }) {
+export default function StackItemCard({
+  item,
+  onRemove,
+  onUpdate,
+  onStartNextCycle,
+  personalMode,
+  ladderResult,
+  onOpenPhases,
+  onOpenLadder,
+}) {
   const draw = calcDraw({
     vialMg: item.vialMg,
     waterMl: item.waterMl,
@@ -178,6 +189,31 @@ export default function StackItemCard({ item, onRemove, onUpdate, onStartNextCyc
 
       {item.notes && <div className="stack-item-notes muted">{item.notes}</div>}
 
+      <DoseHistory item={item} onEdit={onOpenPhases} />
+
+      {personalMode && (
+        <div className="recon">
+          <div className="history-head">
+            <div className="recon-label">Your ladder</div>
+            <button
+              className="link-button"
+              onClick={() => onOpenLadder?.(item)}
+              aria-label={`${item.ladder?.steps?.length ? "Edit" : "Write"} ladder: ${item.name}`}
+            >
+              {item.ladder?.steps?.length ? "Edit" : "Write ladder"}
+            </button>
+          </div>
+          {item.ladder?.steps?.length ? (
+            <LadderStatus result={ladderResult} item={item} />
+          ) : (
+            <p className="muted small-copy">
+              Write the doses you plan to step through and your rules for
+              moving up. The app checks your rules; it never picks a dose.
+            </p>
+          )}
+        </div>
+      )}
+
       <div className="recon">
         <div className="recon-label">Reconstitution</div>
 
@@ -228,6 +264,50 @@ export default function StackItemCard({ item, onRemove, onUpdate, onStartNextCyc
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+// The owner's dose steps, newest first, with a way into the full editor.
+function DoseHistory({ item, onEdit }) {
+  const today = todayISO();
+  const phases = resolvedPhases(item, today).reverse();
+  const shown = phases.slice(0, 3);
+  return (
+    <div className="recon">
+      <div className="history-head">
+        <div className="recon-label">Dose history</div>
+        {onEdit && (
+          <button
+            className="link-button"
+            onClick={() => onEdit(item)}
+            aria-label={`Edit dose history: ${item.name}`}
+          >
+            Edit
+          </button>
+        )}
+      </div>
+      {shown.length === 0 ? (
+        <p className="muted small-copy">No dose steps yet.</p>
+      ) : (
+        <ol className="phase-list">
+          {shown.map((p) => (
+            <li key={p.id} className={p.open ? "is-current" : undefined}>
+              <span className="phase-dose num">
+                {p.doseValue} {p.doseUnit}
+              </span>
+              <span className="muted num">
+                {fmtShort(p.start)} – {p.open ? "now" : fmtShort(p.effectiveEnd)} · {(p.days / 7).toFixed(1)} wk
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {phases.length > shown.length && (
+        <p className="muted small-copy">
+          {phases.length - shown.length} earlier step{phases.length - shown.length === 1 ? "" : "s"}
+        </p>
+      )}
     </div>
   );
 }

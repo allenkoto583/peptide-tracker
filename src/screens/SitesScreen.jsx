@@ -197,6 +197,10 @@ export default function SitesScreen({
         at: new Date().toISOString(),
         siteId: site.id,
         siteLabel: site.label,
+        // What was taken, captured at log time so later protocol edits
+        // never rewrite history.
+        doseValue: logTarget.doseValue ?? null,
+        doseUnit: logTarget.doseUnit ?? null,
       },
     ]);
     setLogPick(null);

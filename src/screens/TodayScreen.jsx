@@ -17,6 +17,7 @@ import {
 } from "../lib/scheduleCalc.js";
 import { fmtShort, fmtTime } from "../lib/format.js";
 import TodaySummary from "../components/TodaySummary.jsx";
+import DailyLogCard from "../components/DailyLogCard.jsx";
 
 // On Today the status sits beside the compound's name, so it says what it's
 // about: the vial, not the compound.
@@ -85,10 +86,24 @@ export default function TodayScreen({
   justLoggedId,
   onToast,
   siteDates,
+  lastWeight,
+  todaysWeight,
+  checkinToday,
+  onLogWeight,
+  onCheckIn,
 }) {
   const banner = (
     <BacWaterBanner bacWater={bacWater} setBacWater={setBacWater} onToast={onToast} />
   );
+  const dailyLog = onLogWeight ? (
+    <DailyLogCard
+      lastWeight={lastWeight}
+      todaysWeight={todaysWeight}
+      checkinToday={checkinToday}
+      onLogWeight={onLogWeight}
+      onCheckIn={onCheckIn}
+    />
+  ) : null;
 
   if (stack.length === 0) {
     return (
@@ -106,6 +121,7 @@ export default function TodayScreen({
             </button>
           )}
         </div>
+        {dailyLog}
       </div>
     );
   }
@@ -175,6 +191,8 @@ export default function TodayScreen({
         </section>
       )}
 
+      {dailyLog}
+
       {onBreak.length > 0 && (
         <section className="today-section">
           <h2 className="today-section-title">Not due today</h2>
@@ -188,7 +206,7 @@ export default function TodayScreen({
                   <span className="muted">
                     {" — "}
                     {scheduleLabel(item.schedule)}
-                    {day != null && rem != null && `, Day ${day} of ${item.cycleLengthDays}`}
+                    {!item.continuous && day != null && rem != null && `, Day ${day} of ${item.cycleLengthDays}`}
                   </span>
                 </div>
               );

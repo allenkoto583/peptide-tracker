@@ -155,8 +155,8 @@ export default function TodaySummary({ stack, doses, dueToday, siteDates }) {
           {last && lastItem ? (
             <>
               <span className="tile-value">
-                <span className="num">{lastItem.doseValue}</span>
-                <span className="tile-unit">{lastItem.doseUnit}</span>
+                <span className="num">{last.doseValue ?? lastItem.doseValue}</span>
+                <span className="tile-unit">{last.doseUnit ?? lastItem.doseUnit}</span>
               </span>
               <span className="tile-name">{lastItem.name}</span>
               <span className="tile-meta muted">

@@ -2,6 +2,10 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
 import './index.css'
+import { runMigrations } from './lib/migrations.js'
+
+// Bring stored data up to the current shape before any screen reads it.
+runMigrations()
 
 // Ask the browser to keep our localStorage data around. iOS is aggressive
 // about evicting non-persistent storage, so request persistence once at

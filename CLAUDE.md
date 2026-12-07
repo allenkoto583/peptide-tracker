@@ -21,9 +21,9 @@ A React 18 + Vite PWA, installed on the owner's iPhone from GitHub Pages. All da
 ## Code map
 
 - `src/App.jsx`: tabs, shared state (stack, doses, site dates, BAC water), toasts, migrations.
-- `src/screens/`: Today, Library, My Stack, Sites.
-- `src/components/`: cards, forms, the Settings sheet, `TodaySummary.jsx`, `Icon.jsx`.
-- `src/lib/`: pure logic: `doseCalc.js` (units to draw, dates), `scheduleCalc.js` (cycles, rest, due today), `sites.js` (default sites, most rested), `format.js` (date labels), `backup.js`.
+- `src/screens/`: Today, Progress, Library, My Stack, Sites.
+- `src/components/`: cards, forms, `Sheet.jsx` (shared bottom sheet), Settings, weight / check-in / history sheets, Progress cards, `LineChart.jsx`, `TodaySummary.jsx`, `Icon.jsx`.
+- `src/lib/`: pure logic: `doseCalc.js` (units to draw, dates), `scheduleCalc.js` (cycles, rest, due today), `sites.js` (default sites, most rested), `format.js` (date labels), `backup.js`, `dates.js`, `trend.js` (trend weight, rates, plateau), `protocol.js` (dose history, ladder checks), `pk.js` (level model), `outcomes.js` (symptom / check-in vocabulary), `settings.js`, `migrations.js` (schema versions). Tests sit next to them (`*.test.js`).
 - `src/data/peptides.js`: the library (17 entries, with sources).
 - `src/hooks/useLocalStorageState.js`: state that saves to localStorage.
 - Styles: one file, `src/index.css`; tokens at the top.
@@ -33,6 +33,7 @@ A React 18 + Vite PWA, installed on the owner's iPhone from GitHub Pages. All da
 - `npm run dev`: local preview at http://localhost:5173.
 - `npm run build`: production build (run before committing UI work).
 - `npm run preview`: serve the build, to check the service worker / offline.
+- `npm test`: the math tests (vitest).
 
 ## Environment notes
 

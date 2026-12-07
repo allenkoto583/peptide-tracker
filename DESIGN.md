@@ -50,6 +50,13 @@ Rules:
 - **Grouped lists:** rows inside one lifted card, separated by inset hairlines; navigable rows end with a chevron (Library).
 - **Sheet:** bottom sheet with a grabber, slides up with an exponential ease-out (0.42s). Focus moves to Close on open, Tab stays inside, Escape closes, page scroll is locked, focus returns on close.
 - **Toast:** one at a time, a pill above the tab bar, inside an always-present `role="status"` region so screen readers announce it. Carries Undo for reversible actions (Remove).
+- **Progress screen** (Phase 1): a column of lifted cards, each headed by a 1.35rem display title with at most one action on the right. Weight leads with the trend at 3rem mint (the number you read), a two-line muted caption, a segmented range control, then the chart. "Is it working?" pairs a status verdict (Plateau / Still losing, in status colours) with a plain table of dose steps. Level cards carry a "Low confidence" amber tag when the model has assumed parameters.
+- **Charts** (`src/components/LineChart.jsx`, hand-drawn SVG): hairline gridlines in `--line`, 11px `--faint` tabular ticks, raw readings as pale `--muted` dots, the trend as a 2.75px mint line, projections dashed, dose changes as dashed `--line-strong` markers. Touch scrubbing shows a floating pill readout over the top of the plot. A legend line under each chart names every mark.
+- **Daily log card** (Today): a grouped list of two rows (Weight, Check-in). An undone row has a primary pill; a done row shows a small "Done" status and a quiet secondary pill.
+- **Check-in sheet**: 1–5 answers are rows of five pill radios (mint when chosen) with the two ends named underneath. Side effects are chips; a chosen chip adds a row with a Mild / Moderate / Severe segmented control (Severe turns coral).
+- **Segmented control** (`.segmented`): pill track on `--surface-2`; the chosen segment is a solid mint pill with ink text.
+- **Switch** (`.switch`): an iOS-style toggle drawn on a real checkbox with `role="switch"`.
+- **Quiet delete**: list rows end with a trash icon button (44pt, `--faint`), always undoable from the toast.
 - **Body map:** a softly filled silhouette; sites are filled status bubbles showing days since use, real buttons (`role="button"`, keyboard operable, named "Upper left, last used 9 days ago, clear"). A dashed mint ring marks the most rested site. In log mode a tap opens a bottom confirm panel ("Log here" / "Pick another") with a warning when the site is under 5 days of rest.
 
 ## Motion

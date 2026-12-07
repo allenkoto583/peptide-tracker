@@ -16,6 +16,10 @@ export default function StackScreen({
   onStartNextCycle,
   bacWater,
   setBacWater,
+  personalMode,
+  ladderFor,
+  onOpenPhases,
+  onOpenLadder,
 }) {
   const [adding, setAdding] = useState(false);
 
@@ -67,6 +71,10 @@ export default function StackScreen({
               onRemove={onRemove}
               onUpdate={onUpdate}
               onStartNextCycle={onStartNextCycle}
+              personalMode={personalMode}
+              ladderResult={personalMode && ladderFor ? ladderFor(item) : null}
+              onOpenPhases={onOpenPhases}
+              onOpenLadder={onOpenLadder}
             />
           ))}
         </div>

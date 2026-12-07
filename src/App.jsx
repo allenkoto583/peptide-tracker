@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocalStorageState } from "./hooks/useLocalStorageState.js";
 import { peptides } from "./data/peptides.js";
 import { todayISO } from "./lib/doseCalc.js";
@@ -8,9 +8,18 @@ import StackScreen from "./screens/StackScreen.jsx";
 import SitesScreen from "./screens/SitesScreen.jsx";
 import Icon from "./components/Icon.jsx";
 import SettingsSheet from "./components/SettingsSheet.jsx";
+import ProgressScreen from "./screens/ProgressScreen.jsx";
+import WeightSheet from "./components/WeightSheet.jsx";
+import CheckInSheet from "./components/CheckInSheet.jsx";
+import { LadderSheet, PhasesSheet } from "./components/HistorySheets.jsx";
+import { trendSeries, plateauCheck } from "./lib/trend.js";
+import { currentPhase, evaluateLadder, phasesAfterDoseChange } from "./lib/protocol.js";
+import { withDefaults } from "./lib/settings.js";
+import { symptomLabel } from "./lib/outcomes.js";
 
 const TABS = [
   { id: "today",   label: "Today",    title: "Today",     icon: "today" },
+  { id: "progress", label: "Progress", title: "Progress", icon: "progress" },
   { id: "library", label: "Library",  title: "Library",   icon: "library" },
   { id: "stack",   label: "My Stack", title: "My Stack",  icon: "stack" },
   { id: "sites",   label: "Sites",    title: "Sites",     icon: "sites" },
@@ -46,6 +55,45 @@ export default function App() {
     punctureDate: null,
     expiryDays: 28,
   });
+
+  // Outcomes (Phase 1). Kept here because Today and Progress both log them.
+  const [weights, setWeights] = useLocalStorageState("weights", []);
+  const [checkins, setCheckins] = useLocalStorageState("checkins", {});
+  const [symptoms, setSymptoms] = useLocalStorageState("symptoms", []);
+  const [rawSettings, setSettings] = useLocalStorageState("settings", {});
+  const settings = withDefaults(rawSettings);
+
+  // Which bottom sheet is open: { kind: "weight" | "checkin" | "symptom" |
+  // "phases" | "ladder", itemId? }. One at a time.
+  const [sheet, setSheet] = useState(null);
+
+  const series = useMemo(() => trendSeries(weights), [weights]);
+  const todayStr = todayISO();
+
+  // The compound whose dose steps Progress measures the trend against:
+  // the owner's pick, else the first one with a level model (the GLP-1s),
+  // else the first in the stack.
+  const focusCandidates = stack.filter((it) => it.phases?.length);
+  const focusItem =
+    focusCandidates.find((it) => it.id === settings.progressFocusId) ??
+    focusCandidates.find((it) => peptides.find((p) => p.id === it.peptideId)?.pk) ??
+    focusCandidates[0] ??
+    null;
+
+  const plateauFor = useCallback(
+    (item) =>
+      plateauCheck(series, {
+        thresholdPct: settings.plateauPctPerWeek,
+        weeks: settings.plateauWeeks,
+        stepStart: item ? currentPhase(item, todayStr)?.start : null,
+      }),
+    [series, settings.plateauPctPerWeek, settings.plateauWeeks, todayStr]
+  );
+  const plateau = useMemo(() => plateauFor(focusItem), [plateauFor, focusItem]);
+  const ladderFor = useCallback(
+    (item) => evaluateLadder({ item, symptoms, plateau: plateauFor(item), today: todayStr }),
+    [symptoms, plateauFor, todayStr]
+  );
 
   // Ephemeral: which stack item, if any, we're currently logging a dose for.
   const [logTarget, setLogTarget] = useState(null);
@@ -137,10 +185,60 @@ export default function App() {
       });
     });
   }
+  // A dose change made in Edit also writes the dose history: the old step
+  // ends yesterday and a new one starts today, so Progress can measure each.
   function updateItem(id, changes) {
     setStack((prev) =>
-      prev.map((it) => (it.id === id ? { ...it, ...changes } : it))
+      prev.map((it) => {
+        if (it.id !== id) return it;
+        const next = { ...it, ...changes };
+        const doseChanged =
+          ("doseValue" in changes || "doseUnit" in changes) &&
+          !("phases" in changes);
+        if (doseChanged) {
+          next.phases = phasesAfterDoseChange(
+            it,
+            doses,
+            { doseValue: next.doseValue, doseUnit: next.doseUnit },
+            todayISO()
+          );
+        }
+        return next;
+      })
     );
+  }
+
+  // ----- Outcome logs --------------------------------------------------------
+
+  function addWeight(entry) {
+    setWeights((prev) => [...prev, entry]);
+    setSheet(null);
+    showToast(`Weigh-in saved · ${entry.lb.toFixed(1)} lb`);
+  }
+  function deleteWeight(entry) {
+    setWeights((prev) => prev.filter((w) => w.id !== entry.id));
+    showToast(`Deleted ${entry.lb.toFixed(1)} lb weigh-in`, () =>
+      setWeights((prev) => (prev.some((w) => w.id === entry.id) ? prev : [...prev, entry]))
+    );
+  }
+  function saveCheckIn({ date, checkin, symptoms: added }) {
+    if (checkin) setCheckins((prev) => ({ ...prev, [date]: checkin }));
+    if (added.length) setSymptoms((prev) => [...prev, ...added]);
+    setSheet(null);
+    const parts = [];
+    if (checkin) parts.push("Check-in saved");
+    if (added.length)
+      parts.push(added.length === 1 ? `${symptomLabel(added[0].symptom)} logged` : `${added.length} side effects logged`);
+    showToast(parts.join(" · "));
+  }
+  function deleteSymptom(entry) {
+    setSymptoms((prev) => prev.filter((s) => s.id !== entry.id));
+    showToast(`Deleted ${symptomLabel(entry.symptom)}`, () =>
+      setSymptoms((prev) => (prev.some((s) => s.id === entry.id) ? prev : [...prev, entry]))
+    );
+  }
+  function setFocus(id) {
+    setSettings((prev) => ({ ...prev, progressFocusId: id }));
   }
 
   // Begin a fresh cycle: today becomes Day 1, the cycle counter ticks up, and
@@ -163,8 +261,10 @@ export default function App() {
     });
   }
 
+  // The dose amount is captured now, so the log keeps what was actually
+  // taken even if the protocol changes later.
   function startLog(item) {
-    setLogTarget({ id: item.id, name: item.name });
+    setLogTarget({ id: item.id, name: item.name, doseValue: item.doseValue, doseUnit: item.doseUnit });
     setTab("sites");
   }
   function finishLog(siteLabel) {
@@ -179,6 +279,54 @@ export default function App() {
   function cancelLog() {
     setLogTarget(null);
     setTab("today");
+  }
+
+  function renderSheet() {
+    if (!sheet) return null;
+    const close = () => setSheet(null);
+    if (sheet.kind === "weight")
+      return <WeightSheet onClose={close} onSave={addWeight} lastLb={series.at(-1)?.lb ?? null} />;
+    if (sheet.kind === "checkin" || sheet.kind === "symptom")
+      return (
+        <CheckInSheet
+          mode={sheet.kind}
+          existing={checkins[todayStr] ?? null}
+          todaysSymptoms={symptoms.filter((s) => s.date === todayStr)}
+          onRemoveSymptom={(id) => {
+            const entry = symptoms.find((s) => s.id === id);
+            if (entry) deleteSymptom(entry);
+          }}
+          onSave={saveCheckIn}
+          onClose={close}
+        />
+      );
+    const item = stack.find((it) => it.id === sheet.itemId);
+    if (!item) return null;
+    if (sheet.kind === "phases")
+      return (
+        <PhasesSheet
+          item={item}
+          onClose={close}
+          onSave={(phases) => {
+            updateItem(item.id, { phases });
+            close();
+            showToast(`${item.name}: dose history saved`);
+          }}
+        />
+      );
+    if (sheet.kind === "ladder")
+      return (
+        <LadderSheet
+          item={item}
+          onClose={close}
+          onSave={(ladder) => {
+            updateItem(item.id, { ladder });
+            close();
+            showToast(`${item.name}: ladder saved`);
+          }}
+        />
+      );
+    return null;
   }
 
   function renderScreen() {
@@ -197,6 +345,34 @@ export default function App() {
           justLoggedId={justLoggedId}
           onToast={showToast}
           siteDates={siteDates}
+          lastWeight={series.at(-1) ?? null}
+          todaysWeight={weights.filter((w) => w.date === todayStr).at(-1) ?? null}
+          checkinToday={checkins[todayStr] ?? null}
+          onLogWeight={() => setSheet({ kind: "weight" })}
+          onCheckIn={() => setSheet({ kind: "checkin" })}
+        />
+      );
+    if (tab === "progress")
+      return (
+        <ProgressScreen
+          stack={stack}
+          doses={doses}
+          weights={weights}
+          series={series}
+          checkins={checkins}
+          symptoms={symptoms}
+          settings={settings}
+          focusItem={focusItem}
+          focusCandidates={focusCandidates}
+          plateau={plateau}
+          ladderFor={ladderFor}
+          onFocus={setFocus}
+          onLogWeight={() => setSheet({ kind: "weight" })}
+          onDeleteWeight={deleteWeight}
+          onCheckIn={() => setSheet({ kind: "checkin" })}
+          onSymptom={() => setSheet({ kind: "symptom" })}
+          onDeleteSymptom={deleteSymptom}
+          onGoToStack={() => setTab("stack")}
         />
       );
     if (tab === "stack")
@@ -209,6 +385,10 @@ export default function App() {
           onStartNextCycle={startNextCycle}
           bacWater={bacWater}
           setBacWater={setBacWater}
+          personalMode={settings.personalMode}
+          ladderFor={ladderFor}
+          onOpenPhases={(item) => setSheet({ kind: "phases", itemId: item.id })}
+          onOpenLadder={(item) => setSheet({ kind: "ladder", itemId: item.id })}
         />
       );
     if (tab === "sites")
@@ -280,7 +460,14 @@ export default function App() {
         )}
       </div>
 
-      {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} />}
+      {settingsOpen && (
+        <SettingsSheet
+          onClose={() => setSettingsOpen(false)}
+          settings={settings}
+          setSettings={setSettings}
+        />
+      )}
+      {renderSheet()}
     </div>
   );
 }
