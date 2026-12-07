@@ -6,12 +6,14 @@ import TodayScreen from "./screens/TodayScreen.jsx";
 import LibraryScreen from "./screens/LibraryScreen.jsx";
 import StackScreen from "./screens/StackScreen.jsx";
 import SitesScreen from "./screens/SitesScreen.jsx";
+import Icon from "./components/Icon.jsx";
+import SettingsSheet from "./components/SettingsSheet.jsx";
 
 const TABS = [
-  { id: "today",   label: "Today",    title: "Today" },
-  { id: "library", label: "Library",  title: "Peptide Library" },
-  { id: "stack",   label: "My Stack", title: "My Stack" },
-  { id: "sites",   label: "Sites",    title: "Injection Sites" },
+  { id: "today",   label: "Today",    title: "Today",     icon: "today" },
+  { id: "library", label: "Library",  title: "Library",   icon: "library" },
+  { id: "stack",   label: "My Stack", title: "My Stack",  icon: "stack" },
+  { id: "sites",   label: "Sites",    title: "Sites",     icon: "sites" },
 ];
 
 // Fallbacks when a peptide has no researched cycle block (or was added before
@@ -20,6 +22,7 @@ const FALLBACK_REST_DAYS = 30;
 
 export default function App() {
   const [tab, setTab] = useState("today");
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const active = TABS.find((t) => t.id === tab) || TABS[0];
 
   // Logged doses live here (not inside a screen) so Today and Sites share one
@@ -163,6 +166,13 @@ export default function App() {
     <div className="screen">
       <header className="topbar">
         <h1>{active.title}</h1>
+        <button
+          className="topbar-action"
+          onClick={() => setSettingsOpen(true)}
+          aria-label="Settings and backup"
+        >
+          <Icon name="settings" />
+        </button>
       </header>
 
       <main className="content">{renderScreen()}</main>
@@ -172,17 +182,21 @@ export default function App() {
         advice.
       </footer>
 
-      <nav className="tabbar">
+      <nav className="tabbar" aria-label="Sections">
         {TABS.map((t) => (
           <button
             key={t.id}
             className={`tab ${t.id === tab ? "tab-active" : ""}`}
+            aria-current={t.id === tab ? "page" : undefined}
             onClick={() => setTab(t.id)}
           >
-            {t.label}
+            <Icon name={t.icon} size={25} />
+            <span>{t.label}</span>
           </button>
         ))}
       </nav>
+
+      {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} />}
     </div>
   );
 }

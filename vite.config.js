@@ -9,14 +9,16 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // Precache the self-hosted font too, so the app looks right offline.
+      workbox: { globPatterns: ['**/*.{js,css,html,woff2,png}'] },
       // Let the plugin inherit Vite's `base` above; don't hardcode an
       // absolute path so it stays correct on GitHub Pages.
       manifest: {
         name: 'Peptide Tracker',
         short_name: 'Peptides',
         description: 'A personal peptide tracker.',
-        theme_color: '#0f172a',
-        background_color: '#0f172a',
+        theme_color: '#0a0e0d',
+        background_color: '#0a0e0d',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '.',

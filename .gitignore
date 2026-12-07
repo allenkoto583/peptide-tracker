@@ -8,3 +8,6 @@ human gray scale.jpg
 
 # per-machine Claude Code settings (contains local absolute paths)
 .claude/settings.local.json
+
+# design-review screenshots (regenerated each review)
+.impeccable/review/

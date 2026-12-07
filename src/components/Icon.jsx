@@ -1,0 +1,69 @@
+// One consistent line-icon set: 24px grid, 1.8 stroke, round caps.
+// Drawn here rather than pulled from a library to keep the bundle small.
+
+const PATHS = {
+  today: (
+    <>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="3" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+      <path d="M9 14.5l2 2 4-4" />
+    </>
+  ),
+  progress: (
+    <>
+      <path d="M4 19.5h16" />
+      <path d="M5 15.5l4.5-4.5 3.5 3 6-7" />
+      <path d="M15.5 7H19v3.5" />
+    </>
+  ),
+  library: (
+    // An open reference book.
+    <>
+      <path d="M12 6.5C10 5 7 4.5 3.5 5v13.5c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z" />
+      <path d="M12 6.5V20" />
+    </>
+  ),
+  stack: (
+    // A vial: cap, shoulder, body with a fill line.
+    <>
+      <path d="M9 3h6v3H9z" />
+      <path d="M9.5 6v2.2L7.5 10.5V19a2 2 0 0 0 2 2h5a2 2 0 0 0 2-2v-8.5l-2-2.3V6" />
+      <path d="M7.5 14h9" />
+    </>
+  ),
+  sites: (
+    // Torso outline with a marked site.
+    <>
+      <path d="M8 3.5c-1.8 1.4-2.6 3.6-2.3 6.4.3 2.6-.6 5.2-.9 7.6-.2 1.7.9 3 2.7 3h9c1.8 0 2.9-1.3 2.7-3-.3-2.4-1.2-5-.9-7.6.3-2.8-.5-5-2.3-6.4" />
+      <circle cx="14.5" cy="13.5" r="2" />
+    </>
+  ),
+  settings: (
+    <>
+      <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+      <circle cx="16" cy="7" r="2.2" />
+      <circle cx="8" cy="17" r="2.2" />
+    </>
+  ),
+  close: <path d="M6 6l12 12M18 6L6 18" />,
+};
+
+export default function Icon({ name, size = 24, className = "" }) {
+  return (
+    <svg
+      className={`icon ${className}`}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {PATHS[name]}
+    </svg>
+  );
+}

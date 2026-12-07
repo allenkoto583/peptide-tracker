@@ -77,9 +77,9 @@ const DEFAULT_SITE_LIST = [
 ];
 
 const STATUS_C = {
-  clear: { fill: "rgba(34,197,94,0.20)",  stroke: "#22c55e", text: "#22c55e" },
-  close: { fill: "rgba(234,179,8,0.20)",  stroke: "#eab308", text: "#eab308" },
-  soon:  { fill: "rgba(239,68,68,0.18)",  stroke: "#ef4444", text: "#ef4444" },
+  clear: { fill: "rgba(163,221,92,0.16)",  stroke: "#a3dd5c", text: "#a3dd5c" },
+  close: { fill: "rgba(242,193,78,0.18)",  stroke: "#f2c14e", text: "#f2c14e" },
+  soon:  { fill: "rgba(255,115,102,0.18)",  stroke: "#ff7366", text: "#ff7366" },
 };
 
 function newId() {
@@ -320,46 +320,46 @@ export default function SitesScreen({
           onPointerDown={onSvgPointerDown} onPointerMove={onSvgPointerMove}
           onPointerUp={onSvgPointerUp} onPointerLeave={onSvgPointerUp}>
 
-          <ellipse cx="100" cy="34" rx="21" ry="22" fill="#1e293b" stroke="#4a5568" strokeWidth="1.5"/>
-          <path d={bodyPath} fill="#1e293b" stroke="#4a5568" strokeWidth="1.5"/>
+          <ellipse cx="100" cy="34" rx="21" ry="22" fill="#141b19" stroke="#3a4843" strokeWidth="1.5"/>
+          <path d={bodyPath} fill="#141b19" stroke="#3a4843" strokeWidth="1.5"/>
 
           {view === "front" && <>
             {/* collarbone */}
-            <path d="M 100 76 C 86.8 79, 76 80, 61.6 82" fill="none" stroke="#334155" strokeWidth="1"/>
-            <path d="M 100 76 C 113.2 79, 124 80, 138.4 82" fill="none" stroke="#334155" strokeWidth="1"/>
+            <path d="M 100 76 C 86.8 79, 76 80, 61.6 82" fill="none" stroke="#2a3532" strokeWidth="1"/>
+            <path d="M 100 76 C 113.2 79, 124 80, 138.4 82" fill="none" stroke="#2a3532" strokeWidth="1"/>
             {/* chest / pectoral hint */}
-            <path d="M 68.8 98 C 80.8 110, 91.6 112, 100 110" fill="none" stroke="#334155" strokeWidth="0.8"/>
-            <path d="M 131.2 98 C 119.2 110, 108.4 112, 100 110" fill="none" stroke="#334155" strokeWidth="0.8"/>
+            <path d="M 68.8 98 C 80.8 110, 91.6 112, 100 110" fill="none" stroke="#2a3532" strokeWidth="0.8"/>
+            <path d="M 131.2 98 C 119.2 110, 108.4 112, 100 110" fill="none" stroke="#2a3532" strokeWidth="0.8"/>
             {/* sternum / centerline down to navel */}
-            <path d="M 100 84 C 101.2 118, 98.8 158, 100 190" fill="none" stroke="#334155" strokeWidth="0.7"/>
+            <path d="M 100 84 C 101.2 118, 98.8 158, 100 190" fill="none" stroke="#2a3532" strokeWidth="0.7"/>
             {/* navel */}
-            <ellipse cx="100" cy="196" rx="2.4" ry="3.4" fill="none" stroke="#4a5568" strokeWidth="1.3"/>
+            <ellipse cx="100" cy="196" rx="2.4" ry="3.4" fill="none" stroke="#3a4843" strokeWidth="1.3"/>
             {/* knee creases */}
-            <path d="M 54.4 356 C 59.2 362, 61.6 368, 59.2 374" fill="none" stroke="#334155" strokeWidth="0.7"/>
-            <path d="M 145.6 356 C 140.8 362, 138.4 368, 140.8 374" fill="none" stroke="#334155" strokeWidth="0.7"/>
+            <path d="M 54.4 356 C 59.2 362, 61.6 368, 59.2 374" fill="none" stroke="#2a3532" strokeWidth="0.7"/>
+            <path d="M 145.6 356 C 140.8 362, 138.4 368, 140.8 374" fill="none" stroke="#2a3532" strokeWidth="0.7"/>
           </>}
 
           {view === "back" && <>
             {/* spine */}
-            <path d="M 100 74 C 101.2 130, 98.8 195, 100 252" fill="none" stroke="#334155" strokeWidth="1.1"/>
+            <path d="M 100 74 C 101.2 130, 98.8 195, 100 252" fill="none" stroke="#2a3532" strokeWidth="1.1"/>
             {/* shoulder blades */}
-            <path d="M 80.8 102 C 70 110, 68.8 126, 79.6 138" fill="none" stroke="#334155" strokeWidth="0.9"/>
-            <path d="M 119.2 102 C 130 110, 131.2 126, 120.4 138" fill="none" stroke="#334155" strokeWidth="0.9"/>
+            <path d="M 80.8 102 C 70 110, 68.8 126, 79.6 138" fill="none" stroke="#2a3532" strokeWidth="0.9"/>
+            <path d="M 119.2 102 C 130 110, 131.2 126, 120.4 138" fill="none" stroke="#2a3532" strokeWidth="0.9"/>
             {/* lower-back dimples */}
-            <circle cx="88" cy="244" r="1.3" fill="#334155"/>
-            <circle cx="112" cy="244" r="1.3" fill="#334155"/>
+            <circle cx="88" cy="244" r="1.3" fill="#2a3532"/>
+            <circle cx="112" cy="244" r="1.3" fill="#2a3532"/>
             {/* gluteal cleft */}
-            <path d="M 100 254 L 100 292" stroke="#334155" strokeWidth="1.1" fill="none"/>
+            <path d="M 100 254 L 100 292" stroke="#2a3532" strokeWidth="1.1" fill="none"/>
             {/* gluteal folds */}
-            <path d="M 59.2 292 C 71.2 302, 88 302, 98.8 293" fill="none" stroke="#334155" strokeWidth="0.9"/>
-            <path d="M 140.8 292 C 128.8 302, 112 302, 101.2 293" fill="none" stroke="#334155" strokeWidth="0.9"/>
+            <path d="M 59.2 292 C 71.2 302, 88 302, 98.8 293" fill="none" stroke="#2a3532" strokeWidth="0.9"/>
+            <path d="M 140.8 292 C 128.8 302, 112 302, 101.2 293" fill="none" stroke="#2a3532" strokeWidth="0.9"/>
             {/* knee creases */}
-            <path d="M 54.4 356 C 59.2 362, 61.6 368, 59.2 374" fill="none" stroke="#334155" strokeWidth="0.7"/>
-            <path d="M 145.6 356 C 140.8 362, 138.4 368, 140.8 374" fill="none" stroke="#334155" strokeWidth="0.7"/>
+            <path d="M 54.4 356 C 59.2 362, 61.6 368, 59.2 374" fill="none" stroke="#2a3532" strokeWidth="0.7"/>
+            <path d="M 145.6 356 C 140.8 362, 138.4 368, 140.8 374" fill="none" stroke="#2a3532" strokeWidth="0.7"/>
           </>}
 
-          <text x="22" y="150" textAnchor="middle" fill="#64748b" fontSize="9" fontFamily="-apple-system,BlinkMacSystemFont,sans-serif">L</text>
-          <text x="178" y="150" textAnchor="middle" fill="#64748b" fontSize="9" fontFamily="-apple-system,BlinkMacSystemFont,sans-serif">R</text>
+          <text x="22" y="150" textAnchor="middle" fill="#6a7873" fontSize="9" fontFamily="-apple-system,BlinkMacSystemFont,sans-serif">L</text>
+          <text x="178" y="150" textAnchor="middle" fill="#6a7873" fontSize="9" fontFamily="-apple-system,BlinkMacSystemFont,sans-serif">R</text>
 
           {viewSites.map((site) => {
             const days   = daysSince(dates[site.id] ?? null);
@@ -373,7 +373,7 @@ export default function SitesScreen({
                  style={{ cursor: editMode ? (isDrag ? "grabbing" : "grab") : "pointer" }}>
                 <circle cx={site.x} cy={site.y} r={18} fill="transparent"/>
                 <circle cx={site.x} cy={site.y} r={12} fill={c.fill}
-                  stroke={isSel ? "#38bdf8" : isDrag || isActive ? "#38bdf8" : c.stroke}
+                  stroke={isSel ? "#4dd8b4" : isDrag || isActive ? "#4dd8b4" : c.stroke}
                   strokeWidth={isSel || isDrag || isActive ? 2 : 1.5}
                   strokeDasharray={editMode && !isDrag && !isSel ? "3 2" : undefined}/>
                 <text x={site.x} y={site.y + 1} textAnchor="middle" dominantBaseline="middle"
@@ -384,7 +384,7 @@ export default function SitesScreen({
                 </text>
                 {editMode && (
                   <g onPointerDown={(e) => resetDate(site.id, e)} style={{ cursor: "pointer" }}>
-                    <circle cx={site.x + 9} cy={site.y - 9} r={6} fill="#ef4444" stroke="#0f172a" strokeWidth="1"/>
+                    <circle cx={site.x + 9} cy={site.y - 9} r={6} fill="#ff7366" stroke="#0a0e0d" strokeWidth="1"/>
                     <text x={site.x + 9} y={site.y - 8} textAnchor="middle" dominantBaseline="middle"
                       fill="white" fontSize="8" fontWeight="bold"
                       fontFamily="-apple-system,BlinkMacSystemFont,sans-serif"

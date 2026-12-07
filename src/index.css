@@ -1,13 +1,46 @@
+/* ===== Foundation =========================================================
+   A dosing instrument: near-black ground with a faint green cast, quiet
+   raised surfaces split by hairlines, one mint accent for actions and the
+   number that matters. Lime / amber / coral appear only as status. */
+
+@font-face {
+  font-family: "Archivo";
+  src: url("./assets/fonts/archivo-var-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
 :root {
-  --bg: #0f172a;
-  --surface: #1e293b;
-  --surface-2: #334155;
-  --text: #f1f5f9;
-  --muted: #94a3b8;
-  --accent: #38bdf8;
-  --green: #22c55e;
-  --yellow: #eab308;
-  --red: #ef4444;
+  color-scheme: dark;
+
+  --bg: #0a0e0d;
+  --surface: #121816;
+  --surface-2: #1a2220;
+  --line: #24302c;
+  --line-strong: #33413c;
+  --text: #e9efed;
+  --muted: #93a19c;
+  --faint: #7d8b86;
+
+  --accent: #4dd8b4;
+  --accent-ink: #032a20;
+  --accent-soft: color-mix(in oklab, var(--accent) 14%, transparent);
+
+  --ok: #a3dd5c;
+  --warn: #f2c14e;
+  --bad: #ff7366;
+  /* Older names, kept so existing class rules keep working. */
+  --green: #a3dd5c;
+  --yellow: #f2c14e;
+  --red: #ff7366;
+
+  --font-display: "Archivo", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  --radius: 16px;
+  --radius-sm: 11px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 * {
@@ -24,8 +57,50 @@ body,
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--accent) 35%, transparent);
+  color: var(--text);
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+button {
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+input,
+textarea {
+  caret-color: var(--accent);
+}
+
+/* Numbers that change sit in fixed-width columns so they never jitter. */
+.num,
+.today-card-dose,
+.cycle-text,
+.recon-row,
+.calc-headline {
+  font-variant-numeric: tabular-nums;
 }
 
 .screen {
@@ -36,32 +111,66 @@ body {
   margin: 0 auto;
 }
 
+/* iOS-style large title that sits on the ground, not in a bar. */
 .topbar {
-  padding: env(safe-area-inset-top, 12px) 16px 12px;
-  padding-top: max(env(safe-area-inset-top), 16px);
-  background: var(--surface);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px 6px;
+  padding-top: max(env(safe-area-inset-top), 18px);
+  background: var(--bg);
   position: sticky;
   top: 0;
+  z-index: 20;
 }
 
 .topbar h1 {
-  font-size: 1.25rem;
+  font-family: var(--font-display);
+  font-stretch: 88%;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
   margin: 0;
+}
+
+.topbar-action {
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: none;
+  border-radius: 50%;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.topbar-action:active {
+  background: var(--surface-2);
+  color: var(--text);
 }
 
 .content {
   flex: 1;
-  padding: 16px;
+  padding: 10px 16px 24px;
 }
 
 .card {
   background: var(--surface);
-  border-radius: 14px;
-  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px;
 }
 
 .card h2 {
   margin-top: 0;
+  font-family: var(--font-display);
+  font-stretch: 92%;
+  font-size: 1.3rem;
+  letter-spacing: -0.01em;
 }
 
 .muted {
@@ -69,11 +178,126 @@ body {
 }
 
 .disclaimer {
-  padding: 16px;
-  padding-bottom: max(env(safe-area-inset-bottom), 16px);
+  padding: 8px 24px 20px;
   font-size: 0.75rem;
-  color: var(--muted);
+  line-height: 1.5;
+  color: var(--faint);
   text-align: center;
+}
+
+/* Status: a coloured dot plus plain text, never a shouting pill. */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-ok,
+.status-fresh { color: var(--ok); }
+.status-warn,
+.status-warning { color: var(--warn); }
+.status-bad,
+.status-expired { color: var(--bad); }
+
+/* A plain-sentence notice with a status dot; used for vial and BAC warnings. */
+.notice {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+}
+
+.notice::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transform: translateY(-1px);
+  background: var(--warn);
+}
+
+.notice-bad::before {
+  background: var(--bad);
+}
+
+/* ----- Signature: the syringe graduation scale -----
+   Every progress track is drawn like a syringe barrel: a fill sitting over
+   tick marks every 10%, with taller marks at each quarter. */
+.scale {
+  position: relative;
+  height: 14px;
+  display: flex;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.scale::after,
+.cycle-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to right, var(--line-strong) 0 1px, transparent 1px 25%)
+      bottom / calc(100% + 1px) 9px no-repeat,
+    repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px 10%)
+      bottom / calc(100% + 1px) 5px no-repeat;
+}
+
+.scale-fill {
+  height: 6px;
+  align-self: flex-end;
+  background: var(--accent);
+  border-radius: 1px 1px 0 0;
+  transition: width 0.6s var(--ease-out);
+}
+
+.scale-fill-rest {
+  height: 6px;
+  align-self: flex-end;
+  background: var(--faint);
+  border-radius: 1px 1px 0 0;
+}
+
+/* ----- Section titles: a quiet ruled label, not a shouting eyebrow ----- */
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 26px 2px 10px;
+}
+
+.section-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-stretch: 92%;
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: -0.005em;
+}
+
+.section-head .section-count {
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ----- Library: search bar ----- */
@@ -83,12 +307,13 @@ body {
 
 .searchbar-input {
   width: 100%;
+  min-height: 46px;
   padding: 12px 14px;
   font-size: 1rem;
   color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--surface-2);
-  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   outline: none;
 }
 
@@ -117,16 +342,18 @@ body {
 
 .peptide-row {
   width: 100%;
+  min-height: 64px;
   text-align: left;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 16px;
+  gap: 3px;
+  padding: 14px 16px;
   background: var(--surface);
-  border: 1px solid transparent;
-  border-radius: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   color: var(--text);
   cursor: pointer;
+  transition: background 0.15s;
 }
 
 .peptide-row:active,
@@ -135,8 +362,8 @@ body {
 }
 
 .peptide-row-name {
-  font-size: 1.05rem;
-  font-weight: 600;
+  font-size: 1.02rem;
+  font-weight: 650;
 }
 
 .peptide-row-category {
@@ -145,18 +372,20 @@ body {
 
 /* ----- Library: detail ----- */
 .back-button {
+  min-height: 44px;
   background: none;
   border: none;
   color: var(--accent);
   font-size: 0.95rem;
+  font-weight: 600;
   padding: 4px 0;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
   cursor: pointer;
 }
 
 .detail-category {
-  color: var(--accent);
-  font-size: 0.85rem;
+  color: var(--muted);
+  font-size: 0.9rem;
   margin-bottom: 12px;
 }
 
@@ -168,20 +397,26 @@ body {
 }
 
 .alias-chip {
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   color: var(--muted);
   background: var(--surface-2);
+  border: 1px solid var(--line);
   padding: 3px 10px;
   border-radius: 999px;
 }
 
 .reference-tag {
-  font-size: 0.78rem;
-  color: var(--yellow);
-  background: rgba(234, 179, 8, 0.12);
-  border-radius: 8px;
-  padding: 8px 12px;
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
   margin: 0 0 18px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
 }
 
 .detail-field {
@@ -189,9 +424,8 @@ body {
 }
 
 .detail-label {
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 0.82rem;
+  font-weight: 600;
   margin-bottom: 4px;
 }
 
@@ -219,25 +453,36 @@ body {
 .tabbar {
   position: sticky;
   bottom: 0;
+  z-index: 20;
   display: flex;
-  background: var(--surface);
-  border-top: 1px solid var(--surface-2);
+  background: color-mix(in oklab, var(--bg) 88%, transparent);
+  -webkit-backdrop-filter: saturate(1.4) blur(18px);
+  backdrop-filter: saturate(1.4) blur(18px);
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 .tab {
   flex: 1;
-  padding: 12px 8px;
-  padding-bottom: max(env(safe-area-inset-bottom), 12px);
+  min-height: 54px;
+  padding: 8px 2px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
   background: none;
   border: none;
-  color: var(--muted);
-  font-size: 0.9rem;
+  color: var(--faint);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   cursor: pointer;
+  transition: color 0.2s var(--ease-out);
 }
 
 .tab-active {
   color: var(--accent);
-  font-weight: 600;
 }
 
 /* ----- Stack list / header ----- */
@@ -263,15 +508,28 @@ body {
 
 /* ----- Buttons ----- */
 .primary-button {
+  min-height: 44px;
   background: var(--accent);
-  color: #04293a;
+  color: var(--accent-ink);
   border: none;
-  border-radius: 10px;
-  padding: 10px 14px;
-  font-size: 0.9rem;
-  font-weight: 600;
+  border-radius: var(--radius-sm);
+  padding: 10px 16px;
+  font-size: 0.95rem;
+  font-weight: 650;
   cursor: pointer;
   white-space: nowrap;
+  transition: transform 0.15s var(--ease-out), filter 0.15s;
+}
+
+.primary-button:active {
+  transform: scale(0.98);
+  filter: brightness(0.92);
+}
+
+.primary-button:disabled {
+  background: var(--surface-2);
+  color: var(--faint);
+  cursor: not-allowed;
 }
 
 .primary-button.full {
@@ -282,12 +540,14 @@ body {
 }
 
 .link-button {
+  min-height: 44px;
   background: none;
   border: none;
-  color: var(--muted);
-  font-size: 0.8rem;
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 600;
   cursor: pointer;
-  padding: 4px;
+  padding: 4px 6px;
 }
 
 /* ----- Add-to-stack form ----- */
@@ -313,20 +573,20 @@ body {
 }
 
 .form-label {
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 0.82rem;
+  font-weight: 600;
   color: var(--muted);
 }
 
 .form-input {
   width: 100%;
+  min-height: 44px;
   padding: 10px 12px;
   font-size: 1rem;
   color: var(--text);
-  background: var(--bg);
-  border: 1px solid var(--surface-2);
-  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   outline: none;
   font-family: inherit;
 }
@@ -348,9 +608,9 @@ body {
 
 /* ----- Live dose calculator panel ----- */
 .calc-panel {
-  background: rgba(56, 189, 248, 0.1);
-  border: 1px solid rgba(56, 189, 248, 0.3);
-  border-radius: 10px;
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in oklab, var(--accent) 30%, transparent);
+  border-radius: var(--radius-sm);
   padding: 12px 14px;
 }
 
@@ -426,29 +686,31 @@ body {
 }
 
 .cycle-bar {
-  height: 8px;
-  background: var(--surface-2);
-  border-radius: 999px;
-  overflow: hidden;
+  position: relative;
+  height: 14px;
   display: flex;
+  border-bottom: 1px solid var(--line-strong);
 }
 
 .cycle-fill {
-  height: 100%;
-  background: var(--green);
-  border-radius: 999px;
+  height: 6px;
+  align-self: flex-end;
+  background: var(--accent);
+  border-radius: 1px 1px 0 0;
+  transition: width 0.6s var(--ease-out);
 }
 
 /* When a rest phase follows the on phase the two fills sit side by side, so
    square off the junction between them. */
 .cycle-bar-2phase .cycle-fill {
-  border-radius: 999px 0 0 999px;
+  border-radius: 1px 0 0 0;
 }
 
 .cycle-fill-rest {
-  height: 100%;
-  background: var(--muted);
-  border-radius: 0 999px 999px 0;
+  height: 6px;
+  align-self: flex-end;
+  background: var(--faint);
+  border-radius: 0 1px 0 0;
 }
 
 .cycle-text {
@@ -464,31 +726,39 @@ body {
 
 /* ----- Feature 3: Reconstitution tracker ----- */
 .recon {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--surface-2);
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
 }
 
 .recon-label {
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 0.82rem;
+  font-weight: 600;
   color: var(--muted);
   margin-bottom: 6px;
 }
 
 .recon-status {
-  display: inline-block;
-  font-size: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
   font-weight: 600;
-  padding: 2px 10px;
-  border-radius: 999px;
   margin-left: 8px;
+  white-space: nowrap;
 }
 
-.recon-fresh  { background: rgba(34,197,94,0.15);  color: var(--green); }
-.recon-warning { background: rgba(234,179,8,0.15);  color: var(--yellow); }
-.recon-expired { background: rgba(239,68,68,0.15);  color: var(--red); }
+.recon-status::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.recon-fresh   { color: var(--ok); }
+.recon-warning { color: var(--warn); }
+.recon-expired { color: var(--bad); }
 
 .recon-row {
   display: flex;
@@ -499,12 +769,13 @@ body {
 }
 
 .recon-date-input {
-  padding: 4px 8px;
-  font-size: 0.85rem;
+  min-height: 40px;
+  padding: 6px 10px;
+  font-size: 0.9rem;
   color: var(--text);
-  background: var(--bg);
-  border: 1px solid var(--surface-2);
-  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 9px;
   font-family: inherit;
 }
 
@@ -520,32 +791,47 @@ body {
 }
 
 .sites-banner-label {
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 0.82rem;
+  font-weight: 600;
 }
 
 .sites-warning {
-  border-radius: 10px;
-  padding: 10px 14px;
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
   margin-bottom: 12px;
   font-size: 0.85rem;
   line-height: 1.4;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
 }
 
 .sites-warning-yellow {
-  background: rgba(234, 179, 8, 0.12);
-  color: var(--yellow);
+  --dot: var(--warn);
 }
 
 .sites-warning-red {
-  background: rgba(239, 68, 68, 0.12);
-  color: var(--red);
+  --dot: var(--bad);
+}
+
+.sites-warning::before,
+.today-recon-warn::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transform: translateY(-1px);
+  background: var(--dot, var(--warn));
 }
 
 .sites-confirm {
   background: var(--surface-2);
-  border-radius: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   padding: 14px;
   margin-bottom: 14px;
 }
@@ -600,7 +886,8 @@ body {
 .body-view-toggle {
   display: flex;
   background: var(--surface-2);
-  border-radius: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
   padding: 3px;
   gap: 3px;
   width: fit-content;
@@ -608,22 +895,23 @@ body {
 }
 
 .body-view-btn {
+  min-height: 36px;
   padding: 6px 28px;
   border: none;
-  border-radius: 8px;
-  font-size: 0.85rem;
-  font-weight: 500;
+  border-radius: 9px;
+  font-size: 0.88rem;
+  font-weight: 600;
   cursor: pointer;
   background: transparent;
-  color: #64748b;
+  color: var(--muted);
   font-family: inherit;
-  transition: background 0.15s, color 0.15s;
+  transition: background 0.2s var(--ease-out), color 0.2s;
 }
 
 .body-view-btn.active {
-  background: var(--surface);
+  background: var(--line-strong);
   color: var(--text);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 /* ----- SVG body panel ----- */
@@ -654,9 +942,9 @@ body {
 
 .legend-dot:first-child { margin-left: 0; }
 
-.legend-clear { background: rgba(34,197,94,0.2);  border-color: #22c55e; }
-.legend-close { background: rgba(234,179,8,0.2);  border-color: #eab308; }
-.legend-soon  { background: rgba(239,68,68,0.2);  border-color: #ef4444; }
+.legend-clear { background: color-mix(in oklab, var(--ok) 20%, transparent);  border-color: var(--ok); }
+.legend-close { background: color-mix(in oklab, var(--warn) 20%, transparent);  border-color: var(--warn); }
+.legend-soon  { background: color-mix(in oklab, var(--bad) 20%, transparent);  border-color: var(--bad); }
 
 .sites-hint {
   font-size: 0.8rem;
@@ -678,9 +966,9 @@ body {
   max-width: 600px;
   margin: 0 auto;
   background: var(--surface);
-  border-top: 1px solid var(--surface-2);
-  border-radius: 16px 16px 0 0;
-  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.45);
+  border-top: 1px solid var(--line-strong);
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.5);
   padding: 14px 16px;
   padding-bottom: max(env(safe-area-inset-bottom), 14px);
   display: flex;
@@ -720,9 +1008,9 @@ body {
 }
 
 .nudge-btn {
-  background: var(--bg);
+  background: var(--surface-2);
   color: var(--accent);
-  border: 1px solid var(--surface-2);
+  border: 1px solid var(--line);
   border-radius: 10px;
   font-size: 1.05rem;
   line-height: 1;
@@ -766,10 +1054,11 @@ body {
 }
 
 .danger-button {
-  background: rgba(239, 68, 68, 0.12);
-  color: var(--red);
-  border: 1px solid rgba(239, 68, 68, 0.25);
-  border-radius: 10px;
+  min-height: 44px;
+  background: color-mix(in oklab, var(--bad) 12%, transparent);
+  color: var(--bad);
+  border: 1px solid color-mix(in oklab, var(--bad) 28%, transparent);
+  border-radius: var(--radius-sm);
   padding: 10px 14px;
   font-size: 0.9rem;
   font-weight: 600;
@@ -779,8 +1068,8 @@ body {
 }
 
 .danger-confirm {
-  background: rgba(239, 68, 68, 0.06);
-  border: 1px solid rgba(239, 68, 68, 0.2);
+  background: color-mix(in oklab, var(--bad) 6%, transparent);
+  border: 1px solid color-mix(in oklab, var(--bad) 20%, transparent);
   border-radius: 10px;
   padding: 12px;
 }
@@ -788,8 +1077,8 @@ body {
 /* ===== Feature 5: Today dashboard ========================================= */
 
 .today-date {
-  font-size: 0.8rem;
-  margin: 0 0 14px;
+  font-size: 0.95rem;
+  margin: 0 2px 16px;
 }
 
 .today-empty {
@@ -799,16 +1088,20 @@ body {
 
 /* ----- Section headers ----- */
 .today-section {
-  margin-bottom: 20px;
+  margin-bottom: 8px;
 }
 
 .today-section-title {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--font-display);
+  font-stretch: 92%;
+  font-size: 1.05rem;
+  font-weight: 650;
   color: var(--text);
-  margin: 0 0 10px;
+  margin: 26px 2px 10px;
 }
 
 /* ----- Due-today cards ----- */
@@ -821,7 +1114,7 @@ body {
 .today-card {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
 }
 
 .today-card-header {
@@ -832,44 +1125,60 @@ body {
 }
 
 .today-card-name {
-  font-size: 1.05rem;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-stretch: 92%;
+  font-size: 1.2rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
 }
 
 .today-card-meta {
-  font-size: 0.82rem;
+  font-size: 0.85rem;
+  margin-top: -6px;
 }
 
 .today-card-dose {
-  font-size: 0.95rem;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .today-card-cycle {
-  font-size: 0.8rem;
+  font-size: 0.82rem;
 }
 
 .today-recon-warn {
-  font-size: 0.8rem;
-  color: var(--yellow);
-  background: rgba(234, 179, 8, 0.1);
-  border-radius: 8px;
-  padding: 6px 10px;
-  margin-top: 2px;
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
 }
 
 /* ----- Inactive / complete / upcoming compact list ----- */
 .today-inactive {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 4px 16px;
 }
 
 .today-inactive-item {
-  font-size: 0.85rem;
+  font-size: 0.9rem;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
 }
 
 .today-inactive-name {
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* ===== Feature 5: Schedule day-chips (AddToStackForm) ===================== */
@@ -881,18 +1190,21 @@ body {
 }
 
 .day-chip {
+  min-height: 38px;
+  min-width: 44px;
   padding: 6px 10px;
-  border: 1px solid var(--surface-2);
-  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
   background: none;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.82rem;
+  font-weight: 600;
   font-family: inherit;
   cursor: pointer;
 }
 
 .day-chip-on {
-  background: rgba(56, 189, 248, 0.15);
+  background: color-mix(in oklab, var(--accent) 15%, transparent);
   border-color: var(--accent);
   color: var(--accent);
 }
@@ -901,17 +1213,20 @@ body {
 
 /* Green "logged today" badge, pinned to the top-left of a due card. */
 .today-logged-badge {
-  align-self: flex-start;
-  font-size: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
   font-weight: 600;
-  color: var(--green);
-  background: rgba(34, 197, 94, 0.15);
-  padding: 3px 10px;
-  border-radius: 999px;
+  color: var(--ok);
 }
 
 .today-card-action {
-  margin-top: 4px;
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .today-card-action .primary-button {
@@ -929,9 +1244,9 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  background: rgba(56, 189, 248, 0.12);
-  border: 1px solid var(--accent);
-  border-radius: 10px;
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in oklab, var(--accent) 40%, transparent);
+  border-radius: var(--radius-sm);
   padding: 10px 14px;
   margin-bottom: 14px;
   font-size: 0.9rem;
@@ -948,17 +1263,16 @@ body {
 
 /* ----- Shared form grouping (Cycle & rest section) ----- */
 .form-section {
-  border: 1px solid var(--surface-2);
-  border-radius: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   padding: 12px 14px 14px;
   margin: 4px 0 2px;
   min-width: 0;
 }
 
 .form-section-title {
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 0.82rem;
+  font-weight: 600;
   color: var(--muted);
   padding: 0 6px;
 }
@@ -983,7 +1297,6 @@ body {
 
 /* ----- Bacteriostatic water card (top of My Stack) ----- */
 .bac-card {
-  border-left: 3px solid var(--accent);
   /* .card carries no bottom margin, so without this the card sits flush
      against the "+ Add peptide" header row below it. */
   margin-bottom: 18px;
@@ -1031,13 +1344,231 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   line-height: 1.4;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
 }
 
 .today-restart-btn {
   white-space: nowrap;
   flex-shrink: 0;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   padding: 6px 12px;
+}
+
+/* Section rows inside grouped lists: no rule above the first row. */
+.today-inactive > :first-child {
+  border-top: none;
+}
+
+/* Hover only where a real pointer exists; iOS keeps :hover stuck after taps. */
+@media (hover: hover) {
+  .primary-button:hover { filter: brightness(1.06); }
+  .peptide-row:hover { background: var(--surface-2); }
+  .link-button:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .tab:hover { color: var(--muted); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* ===== Bottom sheet (Settings) =========================================== */
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+  animation: sheet-fade 0.25s var(--ease-out);
+}
+
+.sheet {
+  width: 100%;
+  max-width: 600px;
+  max-height: 88vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--surface);
+  border-top: 1px solid var(--line-strong);
+  border-radius: 22px 22px 0 0;
+  padding: 8px 20px max(env(safe-area-inset-bottom), 20px);
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.5);
+  animation: sheet-rise 0.42s var(--ease-out);
+}
+
+.sheet-grabber {
+  width: 38px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--line-strong);
+  margin: 0 auto 6px;
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sheet-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-stretch: 88%;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.sheet-group {
+  margin-top: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.sheet-group h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.sheet-copy {
+  margin: 0 0 16px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  max-width: 60ch;
+}
+
+.sheet-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sheet-actions-stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.sheet-actions-stack .primary-button.full {
+  margin-top: 0;
+}
+
+.secondary-button {
+  min-height: 48px;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.secondary-button:active {
+  background: var(--line);
+}
+
+.danger-solid {
+  background: var(--bad);
+  color: #2b0602;
+}
+
+.sheet-confirm {
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+}
+
+.sheet-confirm p {
+  margin: 0 0 12px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.sheet-message {
+  margin: 14px 0 0;
+  white-space: normal;
+  align-items: baseline;
+  line-height: 1.4;
+}
+
+@keyframes sheet-rise {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+
+@keyframes sheet-fade {
+  from { background: rgba(0, 0, 0, 0); }
+  to   { background: rgba(0, 0, 0, 0.55); }
+}
+
+/* ===== Today: dose readout ============================================== */
+
+.today-card-header {
+  align-items: flex-start;
+}
+
+.today-card-header h3 {
+  margin: 0;
+}
+
+.dose-readout {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.dose-readout-value {
+  font-size: 3.1rem;
+  font-weight: 700;
+  font-stretch: 78%;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+  color: var(--accent);
+}
+
+.dose-readout-unit {
+  font-size: 1.05rem;
+  font-weight: 600;
+  font-stretch: 88%;
+  color: var(--text);
+}
+
+.dose-readout-detail {
+  font-size: 0.9rem;
+}
+
+.today-card-cycle .cycle-text {
+  margin-top: 6px;
+}
+
+.today-recon-warn.is-bad,
+.sites-warning-red {
+  --dot: var(--bad);
+}
+
+.section-count {
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.today-date {
+  color: var(--muted);
 }

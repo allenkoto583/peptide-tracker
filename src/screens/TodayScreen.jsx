@@ -56,10 +56,10 @@ function BacWaterBanner({ bacWater }) {
   if (status !== "warning" && status !== "expired") return null;
 
   return (
-    <div className="today-recon-warn today-bac-banner">
+    <div className={`today-recon-warn today-bac-banner${status === "expired" ? " is-bad" : ""}`}>
       {status === "expired"
-        ? `Bacteriostatic water is ${days} days old — past its ${expiryDays}-day window. Replace the bottle before reconstituting.`
-        : `Bacteriostatic water is ${days} days old — ${expiryDays}-day window, replace it soon.`}
+        ? `Bacteriostatic water is ${days} days old, past its ${expiryDays}-day window. Replace the bottle before reconstituting.`
+        : `Bacteriostatic water is ${days} days old (${expiryDays}-day window). Replace it soon.`}
     </div>
   );
 }
@@ -128,7 +128,10 @@ export default function TodayScreen({
       {dueToday.length > 0 && (
         <section className="today-section">
           <h2 className="today-section-title">
-            Today &mdash; {dueToday.length} dose{dueToday.length === 1 ? "" : "s"}
+            Due today
+            <span className="section-count">
+              {dueToday.length} dose{dueToday.length === 1 ? "" : "s"}
+            </span>
           </h2>
           <div className="today-list">
             {dueToday.map((item) => (
@@ -147,7 +150,7 @@ export default function TodayScreen({
 
       {onBreak.length > 0 && (
         <section className="today-section">
-          <h2 className="today-section-title muted">Not Due Today</h2>
+          <h2 className="today-section-title">Not due today</h2>
           <div className="today-inactive">
             {onBreak.map((item) => {
               const day = dayOfCycle(item.cycleStart, today);
@@ -169,7 +172,7 @@ export default function TodayScreen({
 
       {resting.length > 0 && (
         <section className="today-section">
-          <h2 className="today-section-title muted">Resting</h2>
+          <h2 className="today-section-title">Resting</h2>
           <div className="today-inactive">
             {resting.map((item) => {
               const restDay = restDayOf(item, today);
@@ -200,7 +203,7 @@ export default function TodayScreen({
 
       {complete.length > 0 && (
         <section className="today-section">
-          <h2 className="today-section-title muted">Cycle Complete</h2>
+          <h2 className="today-section-title">Cycle complete</h2>
           <div className="today-inactive">
             {complete.map((item) => {
               const day    = dayOfCycle(item.cycleStart, today);
@@ -235,7 +238,7 @@ export default function TodayScreen({
 
       {upcoming.length > 0 && (
         <section className="today-section">
-          <h2 className="today-section-title muted">Upcoming</h2>
+          <h2 className="today-section-title">Upcoming</h2>
           <div className="today-inactive">
             {upcoming.map((item) => {
               const day      = dayOfCycle(item.cycleStart, today); // ≤ 0
@@ -282,19 +285,26 @@ function TodayCard({ item, today, doses, setDoses, onStartLog }) {
 
   let reconWarn = null;
   if (status === "warning") {
-    reconWarn = `Vial is ${daysSince}d old — ${item.shelfLifeDays}d window, use soon`;
+    reconWarn = `Vial is ${daysSince} days old, ${item.shelfLifeDays}-day window. Use it soon.`;
   } else if (status === "expired") {
-    reconWarn = `Vial is ${daysSince}d old — ${item.shelfLifeDays}d window exceeded`;
+    reconWarn = `Vial is ${daysSince} days old, past its ${item.shelfLifeDays}-day window.`;
   }
 
   const metaParts = [item.timing, scheduleLabel(item.schedule)].filter(Boolean);
 
-  return (
-    <div className="today-card card">
-      {logged && <div className="today-logged-badge">✓ Logged today</div>}
+  const metaLine = metaParts.join(" · ");
+  const cyclePct =
+    !item.continuous && day != null && item.cycleLengthDays
+      ? Math.min(100, Math.max(0, (day / item.cycleLengthDays) * 100))
+      : null;
 
+  return (
+    <article className="today-card card">
       <div className="today-card-header">
-        <span className="today-card-name">{item.name}</span>
+        <div>
+          <h3 className="today-card-name">{item.name}</h3>
+          {metaLine && <div className="today-card-meta muted">{metaLine}</div>}
+        </div>
         {status && (
           <span className={`recon-status recon-${status}`}>
             {STATUS_LABEL[status]}
@@ -302,18 +312,23 @@ function TodayCard({ item, today, doses, setDoses, onStartLog }) {
         )}
       </div>
 
-      {metaParts.length > 0 && (
-        <div className="today-card-meta muted">{metaParts.join(" · ")}</div>
-      )}
-
+      {/* The number you act on: units to draw, at hero size. */}
       <div className="today-card-dose">
-        {item.doseValue} {item.doseUnit}
-        {draw && (
+        {draw ? (
           <>
-            {" · draw "}
-            <strong>{draw.units.toFixed(1)} units</strong>
-            <span className="muted"> on U-100</span>
+            <span className="dose-readout">
+              <span className="dose-readout-value">{draw.units.toFixed(1)}</span>
+              <span className="dose-readout-unit">units</span>
+            </span>
+            <span className="dose-readout-detail muted">
+              {item.doseValue} {item.doseUnit} on U-100
+            </span>
           </>
+        ) : (
+          <span className="dose-readout">
+            <span className="dose-readout-value">{item.doseValue}</span>
+            <span className="dose-readout-unit">{item.doseUnit}</span>
+          </span>
         )}
       </div>
 
@@ -321,28 +336,42 @@ function TodayCard({ item, today, doses, setDoses, onStartLog }) {
         <div className="today-card-cycle muted">Running continuously</div>
       ) : (
         day != null && (
-          <div className="today-card-cycle muted">
-            Cycle {item.cycleNumber ?? 1} &middot; Day {day} of {item.cycleLengthDays}
-            {remaining != null && remaining >= 0 && (
-              <> &mdash; {remaining} day{remaining === 1 ? "" : "s"} remaining</>
+          <div className="today-card-cycle">
+            {cyclePct != null && (
+              <div className="scale" aria-hidden="true">
+                <div className="scale-fill" style={{ width: `${cyclePct}%` }} />
+              </div>
             )}
+            <div className="cycle-text muted">
+              Cycle {item.cycleNumber ?? 1} · Day {day} of {item.cycleLengthDays}
+              {remaining != null && remaining >= 0 && (
+                <> · {remaining} day{remaining === 1 ? "" : "s"} left</>
+              )}
+            </div>
           </div>
         )
       )}
 
-      {reconWarn && <div className="today-recon-warn">{reconWarn}</div>}
+      {reconWarn && (
+        <div className={`today-recon-warn${status === "expired" ? " is-bad" : ""}`}>
+          {reconWarn}
+        </div>
+      )}
 
       <div className="today-card-action">
         {logged ? (
-          <button className="link-button today-undo-btn" onClick={undo}>
-            Undo
-          </button>
+          <>
+            <span className="today-logged-badge status status-ok">Logged today</span>
+            <button className="link-button today-undo-btn" onClick={undo}>
+              Undo
+            </button>
+          </>
         ) : (
-          <button className="primary-button" onClick={() => onStartLog(item)}>
+          <button className="primary-button full" onClick={() => onStartLog(item)}>
             Log dose
           </button>
         )}
       </div>
-    </div>
+    </article>
   );
 }
