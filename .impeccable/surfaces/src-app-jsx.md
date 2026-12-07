@@ -15,9 +15,9 @@ Constraints: keep the existing layouts, navigation model and every function; res
 
 ## Direction contract
 
-THESIS: A dosing instrument, not a wellness feed. The screen reads like a calibrated syringe barrel: exact numbers first, every bar a graduated scale. It refuses the category default of slate cards, a stock blue accent and coloured side-stripes.
+THESIS: A soft instrument. Exact numbers first, in friendly rounded forms: lifted cards, pill controls, a rounded type voice (owner asked for "more flowy and bubbly, like MyFitnessPal", Dec 6 2026). It refuses the category default of slate cards, a stock blue accent and coloured side-stripes.
 
-OWN-WORLD: Near-black ground with a faint green tint, quiet raised surfaces separated by hairlines rather than shadows, one mint accent for actions, the active tab and the primary number. Status uses lime / amber / coral only where it means something. Archivo (semi-condensed width) for numerals and headings; the system face for body. Tabular figures everywhere a number can change.
+OWN-WORLD: Near-black ground with a faint green tint, quiet raised surfaces separated by hairlines rather than shadows, one mint accent for actions, the active tab and the primary number. Status uses lime / amber / coral only where it means something. Nunito (rounded) for numerals and headings; the system face for body. Tabular figures everywhere a number can change.
 
 STORY: Open the app, and the first thing seen is what to draw: the units number at hero size. One tap logs it. Progress bars show the cycle as tick-marked graduations, like the syringe. Warnings are plain sentences with a status dot, never banners shouting in colour.
 

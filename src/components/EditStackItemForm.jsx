@@ -88,6 +88,7 @@ export default function EditStackItemForm({ item, onSave, onCancel }) {
 
   function handleSubmit(e) {
     e.preventDefault();
+    if (!draw) return;
     onSave(buildChanges());
   }
 
@@ -107,7 +108,7 @@ export default function EditStackItemForm({ item, onSave, onCancel }) {
           />
         </label>
         <label className="form-field">
-          <span className="form-label">Bac. water (mL)</span>
+          <span className="form-label">Water added (mL)</span>
           <input
             className="form-input"
             type="number"
@@ -153,13 +154,16 @@ export default function EditStackItemForm({ item, onSave, onCancel }) {
         <input
           className="form-input"
           type="text"
+          placeholder="e.g. Morning, fasted"
+          autoCapitalize="sentences"
+          enterKeyHint="next"
           value={fields.timing}
           onChange={(e) => set("timing", e.target.value)}
         />
       </label>
 
       <label className="form-field">
-        <span className="form-label">Schedule (used by Today dashboard)</span>
+        <span className="form-label">How often</span>
         <select
           className="form-input"
           value={fields.schedule?.type ?? "daily"}
@@ -302,16 +306,17 @@ export default function EditStackItemForm({ item, onSave, onCancel }) {
         />
       </label>
 
+      {!draw && (
+        <p className="form-error" role="alert">
+          Enter the vial amount, water and dose to save.
+        </p>
+      )}
+
       <div className="stack-edit-actions">
-        <button className="primary-button" type="submit">
+        <button className="primary-button" type="submit" disabled={!draw}>
           Save changes
         </button>
-        <button
-          className="link-button"
-          type="button"
-          style={{ color: "var(--text)" }}
-          onClick={onCancel}
-        >
+        <button className="link-button neutral" type="button" onClick={onCancel}>
           Cancel
         </button>
       </div>

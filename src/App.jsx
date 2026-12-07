@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocalStorageState } from "./hooks/useLocalStorageState.js";
 import { peptides } from "./data/peptides.js";
 import { todayISO } from "./lib/doseCalc.js";
@@ -50,6 +50,46 @@ export default function App() {
   // Ephemeral: which stack item, if any, we're currently logging a dose for.
   const [logTarget, setLogTarget] = useState(null);
 
+  // The item whose dose was just recorded, so its card can play a small
+  // "logged" moment when Today comes back. Cleared after a few seconds.
+  const [justLoggedId, setJustLoggedId] = useState(null);
+
+  // One toast at a time: confirms what just happened, with an optional Undo.
+  // The region is always in the DOM so screen readers announce new text.
+  const [toast, setToast] = useState(null); // { text, undo?, key }
+  const toastTimer = useRef(null);
+  const showToast = useCallback((text, undo) => {
+    clearTimeout(toastTimer.current);
+    setToast({ text, undo, key: Date.now() });
+    toastTimer.current = setTimeout(() => setToast(null), undo ? 6000 : 3200);
+  }, []);
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
+
+  // Every tab starts at the top. Without this a tab opens wherever the last
+  // one was scrolled to, which can hide its title row and first items.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [tab]);
+
+  // Give the title bar a soft edge once content scrolls beneath it.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  function selectTab(id) {
+    if (id === tab) {
+      // Tapping the tab you're on scrolls back to the top, as on iOS.
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    if (logTarget) setLogTarget(null);
+    setTab(id);
+  }
+
   // One-time migration for stacks saved by older versions of the app. Only
   // fills fields that are missing — it never overwrites a value you've set.
   const migrated = useRef(false);
@@ -82,8 +122,20 @@ export default function App() {
   function addItem(item) {
     setStack((prev) => [...prev, item]);
   }
+  // Removing is one tap, so it's always undoable for a few seconds.
   function removeItem(id) {
+    const index = stack.findIndex((it) => it.id === id);
+    if (index === -1) return;
+    const removed = stack[index];
     setStack((prev) => prev.filter((it) => it.id !== id));
+    showToast(`Removed ${removed.name}`, () => {
+      setStack((prev) => {
+        if (prev.some((it) => it.id === id)) return prev;
+        const next = [...prev];
+        next.splice(Math.min(index, next.length), 0, removed);
+        return next;
+      });
+    });
   }
   function updateItem(id, changes) {
     setStack((prev) =>
@@ -96,6 +148,7 @@ export default function App() {
   // — you may be resuming on the same vial, and the recon card has its own
   // date control for when you aren't.
   function startNextCycle(item) {
+    showToast(`${item.name}: cycle ${(item.cycleNumber ?? 1) + 1} started`);
     updateItem(item.id, {
       cycleStart: todayISO(),
       cycleNumber: (item.cycleNumber ?? 1) + 1,
@@ -114,7 +167,12 @@ export default function App() {
     setLogTarget({ id: item.id, name: item.name });
     setTab("sites");
   }
-  function finishLog() {
+  function finishLog(siteLabel) {
+    if (logTarget) {
+      showToast(`${logTarget.name} logged${siteLabel ? ` · ${siteLabel}` : ""}`);
+      setJustLoggedId(logTarget.id);
+      setTimeout(() => setJustLoggedId(null), 2500);
+    }
     setLogTarget(null);
     setTab("today");
   }
@@ -131,8 +189,13 @@ export default function App() {
           doses={doses}
           setDoses={setDoses}
           bacWater={bacWater}
+          setBacWater={setBacWater}
           onStartLog={startLog}
           onStartNextCycle={startNextCycle}
+          onUpdate={updateItem}
+          onGoToStack={() => setTab("stack")}
+          justLoggedId={justLoggedId}
+          onToast={showToast}
         />
       );
     if (tab === "stack")
@@ -164,12 +227,13 @@ export default function App() {
 
   return (
     <div className="screen">
-      <header className="topbar">
+      <header className={`topbar${scrolled ? " is-scrolled" : ""}`}>
         <h1>{active.title}</h1>
         <button
           className="topbar-action"
           onClick={() => setSettingsOpen(true)}
           aria-label="Settings and backup"
+          aria-haspopup="dialog"
         >
           <Icon name="settings" />
         </button>
@@ -188,13 +252,32 @@ export default function App() {
             key={t.id}
             className={`tab ${t.id === tab ? "tab-active" : ""}`}
             aria-current={t.id === tab ? "page" : undefined}
-            onClick={() => setTab(t.id)}
+            onClick={() => selectTab(t.id)}
           >
             <Icon name={t.icon} size={25} />
             <span>{t.label}</span>
           </button>
         ))}
       </nav>
+
+      <div className="toast-region" role="status" aria-live="polite">
+        {toast && (
+          <div className="toast" key={toast.key}>
+            <span className="toast-text">{toast.text}</span>
+            {toast.undo && (
+              <button
+                className="link-button"
+                onClick={() => {
+                  toast.undo();
+                  setToast(null);
+                }}
+              >
+                Undo
+              </button>
+            )}
+          </div>
+        )}
+      </div>
 
       {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} />}
     </div>

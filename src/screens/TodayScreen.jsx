@@ -15,8 +15,11 @@ import {
   restDaysRemaining,
   scheduleLabel,
 } from "../lib/scheduleCalc.js";
+import { fmtShort, fmtTime } from "../lib/format.js";
 
-const STATUS_LABEL = { fresh: "Fresh", warning: "Expiring soon", expired: "Expired" };
+// On Today the status sits beside the compound's name, so it says what it's
+// about: the vial, not the compound.
+const STATUS_LABEL = { fresh: "Vial fresh", warning: "Vial expiring", expired: "Vial expired" };
 
 function timingPriority(timing) {
   const t = (timing || "").toLowerCase();
@@ -36,30 +39,34 @@ function todayLabel() {
   });
 }
 
-// "2026-10-04" → "Oct 4", parsed as parts so the local day never shifts.
-function fmtShort(iso) {
-  if (!iso) return null;
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-  });
-}
-
 // Bacteriostatic water warning — silent unless the bottle is close to or past
 // its beyond-use window, so it only interrupts when it matters.
-function BacWaterBanner({ bacWater }) {
+function BacWaterBanner({ bacWater, setBacWater, onToast }) {
   const punctureDate = bacWater?.punctureDate ?? null;
   const expiryDays = bacWater?.expiryDays ?? 28;
   const days = daysSinceRecon(punctureDate);
   const status = reconStatus(days, expiryDays);
   if (status !== "warning" && status !== "expired") return null;
 
+  function newBottle() {
+    setBacWater((prev) => ({ ...prev, punctureDate: todayISO() }));
+    onToast?.("New bacteriostatic water bottle, opened today");
+  }
+
   return (
     <div className={`today-recon-warn today-bac-banner${status === "expired" ? " is-bad" : ""}`}>
-      {status === "expired"
-        ? `Bacteriostatic water is ${days} days old, past its ${expiryDays}-day window. Replace the bottle before reconstituting.`
-        : `Bacteriostatic water is ${days} days old (${expiryDays}-day window). Replace it soon.`}
+      <span className="warn-text">
+        {status === "expired"
+          ? `Bacteriostatic water is ${days} days old, past its ${expiryDays}-day window. Replace the bottle before reconstituting.`
+          : `Bacteriostatic water is ${days} days old (${expiryDays}-day window). Replace it soon.`}
+      </span>
+      {setBacWater && (
+        <span className="warn-action">
+          <button className="link-button" onClick={newBottle}>
+            Opened a new bottle
+          </button>
+        </span>
+      )}
     </div>
   );
 }
@@ -69,20 +76,33 @@ export default function TodayScreen({
   doses,
   setDoses,
   bacWater,
+  setBacWater,
   onStartLog,
   onStartNextCycle,
+  onUpdate,
+  onGoToStack,
+  justLoggedId,
+  onToast,
 }) {
+  const banner = (
+    <BacWaterBanner bacWater={bacWater} setBacWater={setBacWater} onToast={onToast} />
+  );
+
   if (stack.length === 0) {
     return (
       <div>
         <p className="today-date muted">{todayLabel()}</p>
-        <BacWaterBanner bacWater={bacWater} />
+        {banner}
         <div className="card today-empty">
           <p style={{ margin: "0 0 8px" }}>Your stack is empty.</p>
           <p className="muted" style={{ margin: 0, fontSize: "0.9rem" }}>
-            Add peptides in <strong>My Stack</strong> to see today&apos;s
-            schedule here.
+            Add the peptides you take to see what&apos;s due each day.
           </p>
+          {onGoToStack && (
+            <button className="primary-button empty-action" onClick={onGoToStack}>
+              Add your first peptide
+            </button>
+          )}
         </div>
       </div>
     );
@@ -113,7 +133,7 @@ export default function TodayScreen({
     <div>
       <p className="today-date muted">{todayLabel()}</p>
 
-      <BacWaterBanner bacWater={bacWater} />
+      {banner}
 
       {dueToday.length === 0 && onBreak.length === 0 && (
         <div className="card today-empty">
@@ -142,6 +162,9 @@ export default function TodayScreen({
                 doses={doses}
                 setDoses={setDoses}
                 onStartLog={onStartLog}
+                onUpdate={onUpdate}
+                onToast={onToast}
+                justLogged={justLoggedId === item.id}
               />
             ))}
           </div>
@@ -191,6 +214,7 @@ export default function TodayScreen({
                   <button
                     className="link-button today-restart-btn"
                     onClick={() => onStartNextCycle(item)}
+                    aria-label={`Start early: ${item.name}`}
                   >
                     Start early
                   </button>
@@ -226,6 +250,7 @@ export default function TodayScreen({
                   <button
                     className="primary-button today-restart-btn"
                     onClick={() => onStartNextCycle(item)}
+                    aria-label={`Start next cycle: ${item.name}`}
                   >
                     Start next cycle
                   </button>
@@ -248,7 +273,7 @@ export default function TodayScreen({
                   <span className="today-inactive-name">{item.name}</span>
                   <span className="muted">
                     {startsIn != null
-                      ? ` — starts in ${startsIn} day${startsIn === 1 ? "" : "s"} (${item.cycleStart})`
+                      ? ` — starts in ${startsIn} day${startsIn === 1 ? "" : "s"} (${fmtShort(item.cycleStart)})`
                       : " — upcoming"}
                   </span>
                 </div>
@@ -261,14 +286,26 @@ export default function TodayScreen({
   );
 }
 
-function TodayCard({ item, today, doses, setDoses, onStartLog }) {
+function TodayCard({ item, today, doses, setDoses, onStartLog, onUpdate, onToast, justLogged }) {
   const todayStr = todayISO(today);
   const logged = isLoggedToday(doses, item.id, todayStr);
+  const todaysDoses = doses.filter((d) => d.stackItemId === item.id && d.date === todayStr);
+  const lastDose = todaysDoses[todaysDoses.length - 1];
 
+  // Undo removes only the most recent entry for today, not every one.
   function undo() {
-    setDoses((prev) =>
-      prev.filter((d) => !(d.stackItemId === item.id && d.date === todayStr))
-    );
+    if (!lastDose) return;
+    setDoses((prev) => {
+      const i = prev.lastIndexOf(lastDose);
+      if (i === -1) return prev;
+      return [...prev.slice(0, i), ...prev.slice(i + 1)];
+    });
+    onToast?.(`${item.name} dose removed`);
+  }
+
+  function mixedNewVial() {
+    onUpdate?.(item.id, { reconDate: todayISO() });
+    onToast?.(`${item.name}: new vial, mixed today`);
   }
 
   const draw = calcDraw({
@@ -291,6 +328,8 @@ function TodayCard({ item, today, doses, setDoses, onStartLog }) {
   }
 
   const metaParts = [item.timing, scheduleLabel(item.schedule)].filter(Boolean);
+  const expired = status === "expired";
+  const loggedDetail = [fmtTime(lastDose?.at), lastDose?.siteLabel].filter(Boolean).join(" · ");
 
   const metaLine = metaParts.join(" · ");
   const cyclePct =
@@ -299,7 +338,7 @@ function TodayCard({ item, today, doses, setDoses, onStartLog }) {
       : null;
 
   return (
-    <article className="today-card card">
+    <article className={`today-card card${expired ? " is-expired" : ""}`}>
       <div className="today-card-header">
         <div>
           <h3 className="today-card-name">{item.name}</h3>
@@ -353,21 +392,56 @@ function TodayCard({ item, today, doses, setDoses, onStartLog }) {
       )}
 
       {reconWarn && (
-        <div className={`today-recon-warn${status === "expired" ? " is-bad" : ""}`}>
-          {reconWarn}
+        <div className={`today-recon-warn${expired ? " is-bad" : ""}`}>
+          <span className="warn-text">{reconWarn}</span>
+          {onUpdate && (
+            <span className="warn-action">
+              <button
+                className={expired ? "primary-button" : "link-button"}
+                onClick={mixedNewVial}
+                aria-label={`Mixed a new vial: ${item.name}`}
+              >
+                Mixed a new vial
+              </button>
+            </span>
+          )}
         </div>
       )}
 
       <div className="today-card-action">
         {logged ? (
           <>
-            <span className="today-logged-badge status status-ok">Logged today</span>
-            <button className="link-button today-undo-btn" onClick={undo}>
+            <span>
+              <span className={`today-logged-badge status status-ok${justLogged ? " just-logged" : ""}`}>
+                Logged today
+              </span>
+              {loggedDetail && (
+                <span className="logged-detail muted">{loggedDetail}</span>
+              )}
+            </span>
+            <button
+              className="link-button today-undo-btn"
+              onClick={undo}
+              aria-label={`Undo: ${item.name} dose`}
+            >
               Undo
             </button>
           </>
+        ) : expired ? (
+          <button
+            className="link-button neutral"
+            style={{ width: "100%" }}
+            onClick={() => onStartLog(item)}
+            aria-label={`Log anyway: ${item.name}, vial expired`}
+          >
+            Log anyway
+          </button>
         ) : (
-          <button className="primary-button full" onClick={() => onStartLog(item)}>
+          <button
+            className="primary-button full"
+            onClick={() => onStartLog(item)}
+            aria-label={`Log dose: ${item.name}`}
+          >
             Log dose
           </button>
         )}

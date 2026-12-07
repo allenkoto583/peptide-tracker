@@ -7,6 +7,8 @@ export default function SearchBar({ value, onChange }) {
       <input
         type="search"
         className="searchbar-input"
+        aria-label="Search peptides"
+        enterKeyHint="search"
         placeholder="Search peptides (name or alias)…"
         value={value}
         onChange={(e) => onChange(e.target.value)}

@@ -29,6 +29,7 @@ export default function StackScreen({
     return (
       <AddToStackForm
         peptides={peptides}
+        stack={stack}
         onAdd={handleAdd}
         onCancel={() => setAdding(false)}
       />

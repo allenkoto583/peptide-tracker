@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocalStorageState } from "../hooks/useLocalStorageState.js";
+import { fmtShort } from "../lib/format.js";
 
 const VW = 200;
 const VH = 480;
@@ -77,10 +78,16 @@ const DEFAULT_SITE_LIST = [
 ];
 
 const STATUS_C = {
-  clear: { fill: "rgba(163,221,92,0.16)",  stroke: "#a3dd5c", text: "#a3dd5c" },
-  close: { fill: "rgba(242,193,78,0.18)",  stroke: "#f2c14e", text: "#f2c14e" },
-  soon:  { fill: "rgba(255,115,102,0.18)",  stroke: "#ff7366", text: "#ff7366" },
+  clear: { fill: "rgba(163,221,92,0.26)",  stroke: "#a3dd5c", text: "#d6f2b4", word: "clear" },
+  close: { fill: "rgba(242,193,78,0.28)",  stroke: "#f2c14e", text: "#fae3ab", word: "almost rested" },
+  soon:  { fill: "rgba(255,115,102,0.28)", stroke: "#ff7366", text: "#ffc2bb", word: "needs more rest" },
 };
+
+function usedText(days) {
+  if (days == null) return "never used";
+  if (days === 0) return "used today";
+  return `last used ${days} day${days === 1 ? "" : "s"} ago`;
+}
 
 function newId() {
   return `site-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -123,6 +130,8 @@ export default function SitesScreen({
   const [confirmDel, setConfirmDel] = useState(false);
   const [pending, setPending]   = useState(null);
   const [dragging, setDragging] = useState(null);
+  // Log mode: the site tapped, waiting for "Log here" before anything is saved.
+  const [logPick, setLogPick]   = useState(null);
   const svgRef = useRef(null);
 
   const migrated = useRef(false);
@@ -177,9 +186,9 @@ export default function SitesScreen({
   }
 
   function handleCircleTap(site) {
-    // Logging mode takes priority: one tap records the dose and returns to Today.
-    // No re-log confirmation, and edit interactions don't apply here.
-    if (logTarget) { logDoseAtSite(site.id); return; }
+    // Logging mode: a tap picks the site; the dose is saved only after
+    // "Log here" in the confirm panel, so a mis-tap never records anything.
+    if (logTarget) { setLogPick({ ...site, days: daysSince(dates[site.id] ?? null) }); return; }
     if (editMode) return;
     const date = dates[site.id] ?? null;
     if (!date) { logSite(site.id); } else { setPending({ ...site, days: daysSince(date), date }); }
@@ -189,19 +198,22 @@ export default function SitesScreen({
 
   // Record a dose against this site: stamp the site with today's date and append
   // an entry to the shared dose log, then hand control back to the Today screen.
-  function logDoseAtSite(siteId) {
+  function logDoseAtSite(site) {
     const today = todayISO();
-    setDates((prev) => ({ ...prev, [siteId]: today }));
+    setDates((prev) => ({ ...prev, [site.id]: today }));
     setDoses((prev) => [
       ...prev,
       {
         id: `dose-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         stackItemId: logTarget.id,
         date: today,
-        siteId,
+        at: new Date().toISOString(),
+        siteId: site.id,
+        siteLabel: site.label,
       },
     ]);
-    onFinishLog();
+    setLogPick(null);
+    onFinishLog(site.label);
   }
 
   function resetDate(id, e) { e.stopPropagation(); setDates((prev) => ({ ...prev, [id]: null })); }
@@ -255,10 +267,10 @@ export default function SitesScreen({
       {logTarget && (
         <div className="sites-log-banner">
           <span>
-            Logging <strong>{logTarget.name}</strong> — tap the site where you
-            injected
+            Logging <strong>{logTarget.name}</strong>. Tap the site where you
+            injected.
           </span>
-          <button className="link-button" onClick={onCancelLog}>
+          <button className="link-button neutral" onClick={onCancelLog}>
             Cancel
           </button>
         </div>
@@ -276,7 +288,8 @@ export default function SitesScreen({
           <div className="sites-topbar-actions">
             {editMode && (<button className="link-button site-edit-btn" onClick={addSite}>+ New site</button>)}
             <button className={editMode ? "primary-button" : "link-button site-edit-btn"}
-                    onClick={editMode ? exitEdit : () => setEditMode(true)}>
+                    onClick={editMode ? exitEdit : () => setEditMode(true)}
+                    aria-label={editMode ? "Done editing sites" : "Edit sites"}>
               {editMode ? "Done" : "Edit"}
             </button>
           </div>
@@ -284,12 +297,12 @@ export default function SitesScreen({
       </div>
 
       <div className="body-view-toggle">
-        <button className={`body-view-btn${view === "front" ? " active" : ""}`} onClick={() => switchView("front")}>Front</button>
-        <button className={`body-view-btn${view === "back" ? " active" : ""}`} onClick={() => switchView("back")}>Back</button>
+        <button className={`body-view-btn${view === "front" ? " active" : ""}`} aria-pressed={view === "front"} onClick={() => switchView("front")}>Front</button>
+        <button className={`body-view-btn${view === "back" ? " active" : ""}`} aria-pressed={view === "back"} onClick={() => switchView("back")}>Back</button>
       </div>
 
       {editMode && !selected && (
-        <p className="muted sites-edit-hint">Drag circles to reposition · tap a circle to rename or delete · tap x to clear its date</p>
+        <p className="muted sites-edit-hint">Drag circles to reposition · tap a circle to rename or delete · tap × to clear its date</p>
       )}
 
       {!editMode && clearCount <= 2 && siteList.length > 0 && (
@@ -304,24 +317,25 @@ export default function SitesScreen({
           <p className="sites-confirm-text">
             <strong>{pending.label}</strong> was last used{" "}
             {pending.days === 0 ? "today" : `${pending.days} day${pending.days === 1 ? "" : "s"} ago`}{" "}
-            ({pending.date}). Re-log this site?
+            ({fmtShort(pending.date)}). Re-log this site?
           </p>
           <div className="sites-confirm-actions">
             <button className="primary-button" onClick={() => logSite(pending.id)}>Yes, log it</button>
-            <button className="link-button" style={{ color: "var(--text)" }} onClick={() => setPending(null)}>Cancel</button>
+            <button className="link-button neutral" onClick={() => setPending(null)}>Cancel</button>
           </div>
         </div>
       )}
 
       <div className="body-svg-wrap">
         <svg ref={svgRef} viewBox="0 0 200 480" width="100%"
-          aria-label={`Injection site body diagram — ${view} view`}
+          role="group"
+          aria-label={`Injection sites, ${view} view`}
           style={{ display: "block", touchAction: editMode ? "none" : "auto" }}
           onPointerDown={onSvgPointerDown} onPointerMove={onSvgPointerMove}
           onPointerUp={onSvgPointerUp} onPointerLeave={onSvgPointerUp}>
 
-          <ellipse cx="100" cy="34" rx="21" ry="22" fill="#141b19" stroke="#3a4843" strokeWidth="1.5"/>
-          <path d={bodyPath} fill="#141b19" stroke="#3a4843" strokeWidth="1.5"/>
+          <ellipse cx="100" cy="34" rx="21" ry="22" fill="#18211e" stroke="#33413c" strokeWidth="1.5"/>
+          <path d={bodyPath} fill="#18211e" stroke="#33413c" strokeWidth="1.5" strokeLinejoin="round"/>
 
           {view === "front" && <>
             {/* collarbone */}
@@ -358,35 +372,55 @@ export default function SitesScreen({
             <path d="M 145.6 356 C 140.8 362, 138.4 368, 140.8 374" fill="none" stroke="#2a3532" strokeWidth="0.7"/>
           </>}
 
-          <text x="22" y="150" textAnchor="middle" fill="#6a7873" fontSize="9" fontFamily="-apple-system,BlinkMacSystemFont,sans-serif">L</text>
-          <text x="178" y="150" textAnchor="middle" fill="#6a7873" fontSize="9" fontFamily="-apple-system,BlinkMacSystemFont,sans-serif">R</text>
+          <text x="20" y="150" textAnchor="middle" fill="#98a6a1" fontSize="11" fontWeight="700" fontFamily="Nunito,-apple-system,BlinkMacSystemFont,sans-serif" aria-hidden="true">L</text>
+          <text x="180" y="150" textAnchor="middle" fill="#98a6a1" fontSize="11" fontWeight="700" fontFamily="Nunito,-apple-system,BlinkMacSystemFont,sans-serif" aria-hidden="true">R</text>
 
           {viewSites.map((site) => {
             const days   = daysSince(dates[site.id] ?? null);
             const status = siteStatus(days);
             const c      = STATUS_C[status];
-            const isActive = pending?.id === site.id;
+            const isActive = pending?.id === site.id || logPick?.id === site.id;
             const isDrag   = dragging?.id === site.id;
             const isSel    = selected === site.id;
+            const isRested = !editMode && mostRested?.id === site.id;
+            const label = `${site.label}, ${usedText(days)}, ${c.word}`;
             return (
-              <g key={site.id} onClick={() => handleCircleTap(site)}
+              <g key={site.id} className="site-hit"
+                 role="button" tabIndex={0}
+                 aria-label={editMode ? `${site.label}: edit` : logTarget ? `Log here: ${label}` : label}
+                 aria-pressed={isActive || isSel ? true : undefined}
+                 onClick={() => handleCircleTap(site)}
+                 onKeyDown={(e) => {
+                   if (e.key === "Enter" || e.key === " ") {
+                     e.preventDefault();
+                     if (editMode) { setSelected(site.id); setConfirmDel(false); }
+                     else handleCircleTap(site);
+                   }
+                 }}
                  style={{ cursor: editMode ? (isDrag ? "grabbing" : "grab") : "pointer" }}>
-                <circle cx={site.x} cy={site.y} r={18} fill="transparent"/>
-                <circle cx={site.x} cy={site.y} r={12} fill={c.fill}
-                  stroke={isSel ? "#4dd8b4" : isDrag || isActive ? "#4dd8b4" : c.stroke}
-                  strokeWidth={isSel || isDrag || isActive ? 2 : 1.5}
+                <circle cx={site.x} cy={site.y} r={15} fill="transparent"/>
+                {isRested && (
+                  <circle cx={site.x} cy={site.y} r={17} fill="none" stroke="#4dd8b4"
+                    strokeWidth="1.5" strokeDasharray="2.5 2.5" opacity="0.9"/>
+                )}
+                <circle className="site-bubble" cx={site.x} cy={site.y} r={13} fill={c.fill}
+                  stroke={isSel || isDrag || isActive ? "#4dd8b4" : c.stroke}
+                  strokeWidth={isSel || isDrag || isActive ? 2.5 : 1.5}
                   strokeDasharray={editMode && !isDrag && !isSel ? "3 2" : undefined}/>
-                <text x={site.x} y={site.y + 1} textAnchor="middle" dominantBaseline="middle"
-                  fill={c.text} fontSize="7" fontWeight="700"
-                  fontFamily="-apple-system,BlinkMacSystemFont,sans-serif"
+                <text x={site.x} y={site.y + 0.5} textAnchor="middle" dominantBaseline="middle"
+                  fill={c.text} fontSize="8.5" fontWeight="800"
+                  fontFamily="Nunito,-apple-system,BlinkMacSystemFont,sans-serif"
+                  aria-hidden="true"
                   style={{ pointerEvents: "none", userSelect: "none" }}>
                   {days == null ? "—" : `${days}d`}
                 </text>
                 {editMode && (
-                  <g onPointerDown={(e) => resetDate(site.id, e)} style={{ cursor: "pointer" }}>
-                    <circle cx={site.x + 9} cy={site.y - 9} r={6} fill="#ff7366" stroke="#0a0e0d" strokeWidth="1"/>
-                    <text x={site.x + 9} y={site.y - 8} textAnchor="middle" dominantBaseline="middle"
-                      fill="white" fontSize="8" fontWeight="bold"
+                  <g onPointerDown={(e) => resetDate(site.id, e)} style={{ cursor: "pointer" }}
+                     aria-hidden="true">
+                    <circle cx={site.x + 10} cy={site.y - 10} r={11} fill="transparent"/>
+                    <circle cx={site.x + 10} cy={site.y - 10} r={6.5} fill="#ff7366" stroke="#0a0e0d" strokeWidth="1"/>
+                    <text x={site.x + 10} y={site.y - 9.5} textAnchor="middle" dominantBaseline="middle"
+                      fill="#2b0602" fontSize="9" fontWeight="bold"
                       fontFamily="-apple-system,BlinkMacSystemFont,sans-serif"
                       style={{ userSelect: "none", pointerEvents: "none" }}>{"×"}</text>
                   </g>
@@ -425,7 +459,7 @@ export default function SitesScreen({
                   </p>
                   <div className="sites-confirm-actions">
                     <button className="danger-button" onClick={deleteSelected}>Yes, delete</button>
-                    <button className="link-button" style={{ color: "var(--text)" }} onClick={() => setConfirmDel(false)}>Cancel</button>
+                    <button className="link-button neutral" onClick={() => setConfirmDel(false)}>Cancel</button>
                   </div>
                 </div>
               )}
@@ -446,8 +480,34 @@ export default function SitesScreen({
       )}
 
       <p className="muted sites-hint">
-        {editMode ? "Tap Done when finished." : "Tap a site to log an injection. Same site needs at least 5 days rest; 7 is ideal."}
+        {editMode ? "Tap Done when finished." : "Tap a site to log an injection. Same site needs at least 5 days rest; 7 is ideal. The dashed ring marks the most rested site."}
       </p>
+
+      {logTarget && logPick && (
+        <div className="log-confirm-panel" role="dialog" aria-modal="false"
+             aria-labelledby="log-confirm-title">
+          <p className="log-confirm-title" id="log-confirm-title">
+            Log {logTarget.name} at {logPick.label}?
+          </p>
+          <p className="log-confirm-detail muted">
+            {logPick.days == null ? "Never used before." : `Last used ${logPick.days === 0 ? "today" : `${logPick.days} day${logPick.days === 1 ? "" : "s"} ago`}.`}
+          </p>
+          {siteStatus(logPick.days) === "soon" && (
+            <p className="notice notice-bad">
+              This site has had less than 5 days of rest.
+              {mostRested && mostRested.id !== logPick.id && ` ${mostRested.label} is the most rested.`}
+            </p>
+          )}
+          <div className="log-confirm-actions">
+            <button className="link-button neutral" onClick={() => setLogPick(null)}>
+              Pick another
+            </button>
+            <button className="primary-button" autoFocus onClick={() => logDoseAtSite(logPick)}>
+              Log here
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

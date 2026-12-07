@@ -1,6 +1,6 @@
 # Design
 
-The Peptide Tracker is a dosing instrument, not a wellness feed. It reads like a calibrated syringe barrel: exact numbers first, and every progress bar is a graduated scale. All tokens live at the top of `src/index.css`.
+The Peptide Tracker is a soft instrument: the numbers are exact, the shapes are friendly. It keeps a dosing tool's precision (units to draw at hero size, tabular figures, a scale on every "how far along" value) but wears it in rounded, lifted, pill-shaped forms closer to MyFitnessPal than to lab equipment. All tokens live at the top of `src/index.css`.
 
 ## Scene
 
@@ -13,45 +13,52 @@ Restrained strategy: tinted neutrals plus one accent; status hues appear only wh
 | Token | Value | Job |
 |---|---|---|
 | `--bg` | `#0a0e0d` | Ground, near-black with a faint green cast. Also the theme color in the manifest and `<meta name="theme-color">`. |
-| `--surface` | `#121816` | Cards, sheets |
-| `--surface-2` | `#1a2220` | Inputs, notices, nested surfaces |
-| `--line` / `--line-strong` | `#24302c` / `#33413c` | Hairlines that separate surfaces (no drop shadows on cards) |
-| `--text` / `--muted` / `--faint` | `#e9efed` / `#93a19c` / `#7d8b86` | Text tiers. `--faint` is for non-essential text only (disclaimer, inactive tabs). |
-| `--accent` | `#4dd8b4` (mint) | Primary actions, the active tab, the number you act on, scale fills. Text on the accent is `--accent-ink` `#032a20`. |
+| `--surface` | `#141c19` | Cards, sheets, grouped lists, the search field |
+| `--surface-2` | `#1d2724` | Inputs, scale tracks, nested areas |
+| `--line` / `--line-strong` | `#24302c` / `#33413c` | Row separators inside grouped lists; outlines only where needed (day chips) |
+| `--text` / `--muted` / `--faint` | `#e9efed` / `#98a6a1` / `#879590` | Text tiers. `--faint` is for non-essential text only (disclaimer, inactive tabs, placeholders). Lowest checked pair: faint on surface-2, 4.9:1. |
+| `--accent` | `#4dd8b4` (mint) | Primary actions, the active tab, the number you act on, scale fills. Text on the accent is `--accent-ink` `#032a20` (8.7:1). `--accent-soft` (14% mint) fills secondary buttons and the active tab capsule. |
 | `--ok` / `--warn` / `--bad` | `#a3dd5c` / `#f2c14e` / `#ff7366` | Status only: fresh/clear, expiring/close, expired/too soon. Lime, not mint, so "good" never reads as "tap me". |
 
 Rules:
-- Status color is a 7px dot beside plain text (`.status`, `.recon-status`, `.notice`), never a filled pill or a colored banner.
-- No one-sided colored borders on cards; no gradients on text; no glows.
+- Status is a dot plus a label on a 14% tint of the same hue (`.status`, `.recon-status`). Warnings (`.notice`, `.today-recon-warn`, `.sites-warning`) are a sentence with a dot, on a 9% status tint over `--surface-2`.
+- No one-sided colored borders; no gradient text; no glows (zero-offset colored halos).
+
+## Shape and depth
+
+- Radii: cards and grouped lists `--radius` 24px; inputs, notices and inner panels `--radius-sm` 16px; buttons, chips, segmented controls, status labels and the search field are full pills (`--radius-pill`). Sheets have 28px top corners.
+- Cards have no border. They lift with `--lift`: a faint top highlight plus a long, low, offset shadow. The primary button carries a soft mint drop shadow (offset and blurred, not a halo).
 
 ## Type
 
-- **Display / numerals:** Archivo, self-hosted variable font (`src/assets/fonts/archivo-var-latin.woff2`, weight 100–900, width 62–125%), precached by the service worker. Screen titles at width 88%, 2rem, 700. Card titles at 92%. The dose readout at 78% width, 3.1rem, 700, in mint.
+- **Display / numerals:** Nunito, self-hosted variable font (`src/assets/fonts/nunito-var-latin.woff2`, weight 200–1000), precached by the service worker; `ui-rounded` (SF Pro Rounded) is the fallback. Screen titles 2.1rem at 850. Card and section titles 1.15–1.35rem at 800–850. The dose readout 3.3rem at 900, in mint.
 - **Body:** the system stack (`-apple-system…`), so it feels native on iOS.
 - Every number that can change uses tabular figures (`font-variant-numeric: tabular-nums`; inherited by buttons and inputs, plus the `.num` utility).
-- Labels are sentence case, never uppercase tracked eyebrows.
+- Labels are sentence case, never uppercase tracked eyebrows. Dates read "Nov 16", never "2026-11-16" (`src/lib/format.js`).
 
-## Signature: the graduation scale
+## Signature: the syringe scale
 
-`.scale` (and the legacy `.cycle-bar`) draws a progress track as a syringe barrel: a 6px mint fill sitting on a baseline, with minor ticks every 10% and taller ticks at each quarter, drawn in CSS gradients over the fill. Rest phases fill in `--faint`. Use it for any "how far along" value: cycle day, vial age, goal progress.
+`.scale` and `.cycle-bar` are 10px rounded capsules on `--surface-2` with a mint fill. Thin notches at 25 / 50 / 75% cut through the fill, a quiet echo of a syringe barrel's graduations. Rest phases fill in `--faint`. Use it for any "how far along" value: cycle day, vial age, goal progress.
 
 ## Components
 
-- **Top bar:** iOS-style large title on the ground (no bar color), with a 44pt icon button at the right (settings). Sticky, respects the top safe area.
-- **Tab bar:** drawn line icons (`src/components/Icon.jsx`: 24px grid, 1.8 stroke, round caps) plus small labels. Inactive tabs are `--faint`, the active tab is mint. Translucent ground with a backdrop blur and a hairline on top. Pads for the home indicator.
-- **Cards:** `--surface`, 1px `--line` border, 16px radius, 18px padding.
-- **Grouped lists:** rows inside one card, separated by hairlines (`.today-inactive`).
-- **Buttons:** primary is mint, 44px+ tall, 11px radius, presses to 98% scale. Secondary is `--surface-2` with a strong hairline. Link buttons are mint text at 44px tap height. Destructive confirm is solid coral.
-- **Inputs:** `--surface-2`, 44px tall, mint caret and focus ring.
-- **Sheet:** bottom sheet with a grabber, 22px top radius, slides up with an exponential ease-out (0.42s); the backdrop fades in. Closes on backdrop tap or Escape.
-- **Notices:** `.notice` / `.today-recon-warn` / `.sites-warning`: a status dot, then a sentence, on `--surface-2`.
+- **Top bar:** large title on the ground, gear button (44pt) at the right. Sticky; once content scrolls beneath it, it gains a blur and a hairline.
+- **Tab bar:** drawn line icons (`src/components/Icon.jsx`: 24px grid, 1.8 stroke, round caps) and 12px labels. The active tab's icon sits in a mint-tinted capsule. Tapping the active tab scrolls to the top; switching tabs always starts at the top.
+- **Buttons:** primary is a mint pill, 44px+ (52px when full-width). Secondary (`.link-button`) is a tinted pill, 44pt tall: mint by default, `.neutral` for Cancel-type actions, `.danger` for Remove. Destructive confirms are solid coral.
+- **Inputs:** `--surface-2`, 48px tall, 16px radius, no border at rest; on focus an accent edge plus a 3px soft mint ring. Invalid fields get a coral edge and an inline `.form-error` line. Checkboxes are 24px inside a 44pt row.
+- **Grouped lists:** rows inside one lifted card, separated by inset hairlines; navigable rows end with a chevron (Library).
+- **Sheet:** bottom sheet with a grabber, slides up with an exponential ease-out (0.42s). Focus moves to Close on open, Tab stays inside, Escape closes, page scroll is locked, focus returns on close.
+- **Toast:** one at a time, a pill above the tab bar, inside an always-present `role="status"` region so screen readers announce it. Carries Undo for reversible actions (Remove).
+- **Body map:** a softly filled silhouette; sites are filled status bubbles showing days since use, real buttons (`role="button"`, keyboard operable, named "Upper left, last used 9 days ago, clear"). A dashed mint ring marks the most rested site. In log mode a tap opens a bottom confirm panel ("Log here" / "Pick another") with a warning when the site is under 5 days of rest.
 
 ## Motion
 
-One easing everywhere, `--ease-out: cubic-bezier(0.16, 1, 0.3, 1)`. Motion is limited to the sheet's entrance, button press feedback, and scale fills easing to their width. `prefers-reduced-motion` turns transitions off.
+Default easing is `--ease-out: cubic-bezier(0.16, 1, 0.3, 1)` for sheets, fills, presses and color changes. `--ease-spring` (a small overshoot) is reserved for two moments: the "Logged today" pop right after a dose is recorded, and the toast entrance. `prefers-reduced-motion` turns transitions and animations off.
 
 ## Platform details
 
 - Hover styles live inside `@media (hover: hover)`, because iOS keeps `:hover` stuck after a tap.
 - Tap highlight is removed; buttons are unselectable; `overscroll-behavior-y: none`.
-- Focus rings use `:focus-visible` in mint; text selection is mint-tinted.
+- Focus rings use `:focus-visible` in mint (2.5px, 3px offset); inputs use the soft ring instead; body-map sites thicken their stroke.
+- Safe areas: top bar, tab bar, sheets, the log-confirm panel and the toast all respect `env(safe-area-inset-*)`.
+- Accessible names on repeated buttons start with the visible words ("Log dose: Retatrutide", "Edit BPC-157"), so Voice Control commands still match.

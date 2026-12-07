@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { daysSinceRecon, reconStatus, todayISO } from "../lib/doseCalc.js";
+import { fmtShort } from "../lib/format.js";
 
 // Tracks the ONE bacteriostatic water bottle currently in use. Peptide vials
 // each track their own reconstitution date, but the water they're mixed from
@@ -37,10 +38,9 @@ export default function BacWaterCard({ bacWater, setBacWater }) {
         <>
           <button
             className="link-button"
-            style={{ color: "var(--accent)", paddingLeft: 0 }}
             onClick={() => set({ punctureDate: todayISO() })}
           >
-            + Log puncture date
+            + Opened a bottle today
           </button>
           <p className="muted bac-hint">
             Log the day you first punctured the bottle. Default beyond-use
@@ -50,9 +50,9 @@ export default function BacWaterCard({ bacWater, setBacWater }) {
       ) : (
         <>
           <div className="recon-row">
-            <span>{punctureDate}</span>
+            <span>Opened {fmtShort(punctureDate)}</span>
             <span className="muted">·</span>
-            <span>Day {daysSince}</span>
+            <span>Day {daysSince} of {expiryDays}</span>
             {status && (
               <span className={`recon-status recon-${status}`}>
                 {STATUS_LABEL[status]}
@@ -62,6 +62,7 @@ export default function BacWaterCard({ bacWater, setBacWater }) {
               <input
                 className="recon-date-input"
                 type="date"
+                aria-label="Bottle opened on"
                 defaultValue={punctureDate}
                 onChange={(e) => {
                   if (e.target.value) {
@@ -73,7 +74,11 @@ export default function BacWaterCard({ bacWater, setBacWater }) {
                 autoFocus
               />
             ) : (
-              <button className="link-button" onClick={() => setEditingDate(true)}>
+              <button
+                className="link-button"
+                onClick={() => setEditingDate(true)}
+                aria-label="Change date: bacteriostatic water"
+              >
                 Change date
               </button>
             )}
@@ -96,20 +101,24 @@ export default function BacWaterCard({ bacWater, setBacWater }) {
               className="link-button bac-new-btn"
               onClick={() => set({ punctureDate: todayISO() })}
             >
-              New bottle (reset to today)
+              Opened a new bottle
             </button>
           </div>
 
           {status === "expired" && (
-            <div className="today-recon-warn">
-              This bottle is {daysSince} days old — past its {expiryDays}-day
-              window. Don&apos;t reconstitute with it.
+            <div className="today-recon-warn is-bad">
+              <span className="warn-text">
+                This bottle is {daysSince} days old, past its {expiryDays}-day
+                window. Don&apos;t reconstitute with it.
+              </span>
             </div>
           )}
           {status === "warning" && (
             <div className="today-recon-warn">
-              This bottle is {daysSince} days old — {expiryDays}-day window,
-              replace it soon.
+              <span className="warn-text">
+                This bottle is {daysSince} days old ({expiryDays}-day window).
+                Replace it soon.
+              </span>
             </div>
           )}
         </>

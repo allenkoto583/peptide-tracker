@@ -25,8 +25,9 @@ function defaultsFor(p) {
     waterMl: p.vial?.reconMl ?? "",
     doseValue: p.dose?.min ?? "",
     doseUnit: p.dose?.unit ?? "mg",
-    timing: p.timing ?? "",
-    frequency: p.frequency ?? "",
+    // Timing starts empty: the library's sentence is shown as a hint instead,
+    // because a long sentence in a one-line field gets cut off.
+    timing: "",
     cycleLengthDays: p.cycle?.onDays ?? 30,
     restDays: p.cycle?.offDays ?? 30,
     continuous: !!p.cycle?.continuous,
@@ -71,7 +72,7 @@ function DrawResult({ draw, isBlend }) {
 
 // The full "add a peptide to my stack" form. It owns its own draft state and
 // only hands a finished item up to the parent via onAdd when you submit.
-export default function AddToStackForm({ peptides, onAdd, onCancel }) {
+export default function AddToStackForm({ peptides, stack = [], onAdd, onCancel }) {
   const [peptideId, setPeptideId] = useState("");
   const [fields, setFields] = useState(null);
 
@@ -98,9 +99,14 @@ export default function AddToStackForm({ peptides, onAdd, onCancel }) {
       doseUnit: fields.doseUnit,
     });
 
+  const alreadyInStack = !!selected && stack.some((it) => it.peptideId === selected.id);
+  const cycleOk =
+    !fields || fields.continuous || Number(fields.cycleLengthDays) >= 1;
+  const canSubmit = !!(selected && fields && draw && cycleOk && fields.cycleStart);
+
   function handleSubmit(e) {
     e.preventDefault();
-    if (!selected || !fields) return;
+    if (!canSubmit) return;
     onAdd({
       id: newId(),
       peptideId: selected.id,
@@ -111,8 +117,7 @@ export default function AddToStackForm({ peptides, onAdd, onCancel }) {
       waterMl: Number(fields.waterMl),
       doseValue: Number(fields.doseValue),
       doseUnit: fields.doseUnit,
-      timing: fields.timing,
-      frequency: fields.frequency,
+      timing: fields.timing.trim(),
       cycleLengthDays: Number(fields.cycleLengthDays),
       restDays: Number(fields.restDays) || 0,
       continuous: !!fields.continuous,
@@ -153,9 +158,16 @@ export default function AddToStackForm({ peptides, onAdd, onCancel }) {
         {selected && fields && (
           <>
             <p className="form-hint muted">
-              Fields are pre-filled from the library as a starting point — edit
+              Fields are pre-filled from the library as a starting point. Edit
               them to match <em>your</em> actual protocol.
             </p>
+
+            {alreadyInStack && (
+              <p className="notice" role="status">
+                {selected.name} is already in your stack. Adding it again
+                creates a second entry.
+              </p>
+            )}
 
             <div className="form-row">
               <label className="form-field">
@@ -171,7 +183,7 @@ export default function AddToStackForm({ peptides, onAdd, onCancel }) {
                 />
               </label>
               <label className="form-field">
-                <span className="form-label">Bac. water (mL)</span>
+                <span className="form-label">Water added (mL)</span>
                 <input
                   className="form-input"
                   type="number"
@@ -213,27 +225,23 @@ export default function AddToStackForm({ peptides, onAdd, onCancel }) {
             <DrawResult draw={draw} isBlend={selected.isBlend} />
 
             <label className="form-field">
-              <span className="form-label">Timing</span>
+              <span className="form-label">Timing (optional)</span>
               <input
                 className="form-input"
                 type="text"
+                placeholder="e.g. Morning, fasted"
+                autoCapitalize="sentences"
+                enterKeyHint="next"
                 value={fields.timing}
                 onChange={(e) => set("timing", e.target.value)}
               />
+              {selected.timing && (
+                <span className="form-hint muted">Library: {selected.timing}</span>
+              )}
             </label>
 
             <label className="form-field">
-              <span className="form-label">Frequency (display label)</span>
-              <input
-                className="form-input"
-                type="text"
-                value={fields.frequency}
-                onChange={(e) => set("frequency", e.target.value)}
-              />
-            </label>
-
-            <label className="form-field">
-              <span className="form-label">Schedule (used by Today dashboard)</span>
+              <span className="form-label">How often</span>
               <select
                 className="form-input"
                 value={fields.schedule?.type ?? "daily"}
@@ -250,6 +258,9 @@ export default function AddToStackForm({ peptides, onAdd, onCancel }) {
                 <option value="weeklyDays">Specific days of the week</option>
                 <option value="timesPerWeek">Times per week</option>
               </select>
+              {selected.frequency && (
+                <span className="form-hint muted">Library: {selected.frequency}</span>
+              )}
             </label>
 
             {fields.schedule?.type === "weeklyDays" && (
@@ -367,7 +378,17 @@ export default function AddToStackForm({ peptides, onAdd, onCancel }) {
               />
             </label>
 
-            <button className="primary-button full" type="submit">
+            {!canSubmit && (
+              <p className="form-error" role="status">
+                {!draw
+                  ? "Enter the vial amount, water and dose to continue."
+                  : !cycleOk
+                    ? "Enter a cycle length of at least 1 day."
+                    : "Pick a cycle start date."}
+              </p>
+            )}
+
+            <button className="primary-button full" type="submit" disabled={!canSubmit}>
               Add to stack
             </button>
           </>

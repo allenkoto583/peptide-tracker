@@ -1,13 +1,13 @@
 /* ===== Foundation =========================================================
-   A dosing instrument: near-black ground with a faint green cast, quiet
-   raised surfaces split by hairlines, one mint accent for actions and the
-   number that matters. Lime / amber / coral appear only as status. */
+   A soft instrument: near-black ground with a faint green cast, rounded
+   surfaces lifted by soft shadows, pill-shaped controls, and one mint accent
+   for actions and the number that matters. Lime / amber / coral appear only
+   as status. Exact numbers stay exact; only the shapes got friendlier. */
 
 @font-face {
-  font-family: "Archivo";
-  src: url("./assets/fonts/archivo-var-latin.woff2") format("woff2");
-  font-weight: 100 900;
-  font-stretch: 62% 125%;
+  font-family: "Nunito";
+  src: url("./assets/fonts/nunito-var-latin.woff2") format("woff2");
+  font-weight: 200 1000;
   font-display: swap;
 }
 
@@ -15,13 +15,13 @@
   color-scheme: dark;
 
   --bg: #0a0e0d;
-  --surface: #121816;
-  --surface-2: #1a2220;
+  --surface: #141c19;
+  --surface-2: #1d2724;
   --line: #24302c;
   --line-strong: #33413c;
   --text: #e9efed;
-  --muted: #93a19c;
-  --faint: #7d8b86;
+  --muted: #98a6a1;
+  --faint: #879590;
 
   --accent: #4dd8b4;
   --accent-ink: #032a20;
@@ -35,12 +35,18 @@
   --yellow: #f2c14e;
   --red: #ff7366;
 
-  --font-display: "Archivo", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Nunito", ui-rounded, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
-  --radius: 16px;
-  --radius-sm: 11px;
+  --radius: 24px;
+  --radius-sm: 16px;
+  --radius-pill: 999px;
+  /* Soft lift instead of hairlines: a faint top highlight plus a long, low
+     shadow that reads as depth on a dark ground. */
+  --lift: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 12px 28px -16px rgba(0, 0, 0, 0.85);
+  --focus-ring: 0 0 0 3px color-mix(in oklab, var(--accent) 45%, transparent);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 * {
@@ -85,8 +91,8 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: 2.5px solid var(--accent);
+  outline-offset: 3px;
 }
 
 input,
@@ -123,14 +129,23 @@ textarea {
   position: sticky;
   top: 0;
   z-index: 20;
+  transition: box-shadow 0.25s var(--ease-out), background 0.25s var(--ease-out);
+}
+
+/* Once content scrolls under the title, give the bar a soft edge so text
+   doesn't cut off against nothing. */
+.topbar.is-scrolled {
+  background: color-mix(in oklab, var(--bg) 86%, transparent);
+  -webkit-backdrop-filter: saturate(1.4) blur(18px);
+  backdrop-filter: saturate(1.4) blur(18px);
+  box-shadow: 0 1px 0 var(--line), 0 10px 24px -18px rgba(0, 0, 0, 0.9);
 }
 
 .topbar h1 {
   font-family: var(--font-display);
-  font-stretch: 88%;
-  font-size: 2rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: 2.1rem;
+  font-weight: 850;
+  letter-spacing: -0.01em;
   line-height: 1.05;
   margin: 0;
 }
@@ -153,6 +168,10 @@ textarea {
   color: var(--text);
 }
 
+.topbar-action:focus-visible {
+  outline-offset: 0;
+}
+
 .content {
   flex: 1;
   padding: 10px 16px 24px;
@@ -160,17 +179,16 @@ textarea {
 
 .card {
   background: var(--surface);
-  border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 18px;
+  box-shadow: var(--lift);
+  padding: 20px;
 }
 
 .card h2 {
   margin-top: 0;
   font-family: var(--font-display);
-  font-stretch: 92%;
-  font-size: 1.3rem;
-  letter-spacing: -0.01em;
+  font-size: 1.35rem;
+  font-weight: 850;
 }
 
 .muted {
@@ -185,13 +203,16 @@ textarea {
   text-align: center;
 }
 
-/* Status: a coloured dot plus plain text, never a shouting pill. */
+/* Status: a dot plus a label on a soft tint of the same hue. */
 .status {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  padding: 4px 11px 4px 9px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, currentColor 14%, transparent);
   font-size: 0.8rem;
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -218,10 +239,9 @@ textarea {
   font-size: 0.85rem;
   line-height: 1.4;
   color: var(--text);
-  background: var(--surface-2);
-  border: 1px solid var(--line);
+  background: color-mix(in oklab, var(--warn) 9%, var(--surface-2));
   border-radius: var(--radius-sm);
-  padding: 10px 12px;
+  padding: 12px 14px;
 }
 
 .notice::before {
@@ -238,14 +258,18 @@ textarea {
   background: var(--bad);
 }
 
-/* ----- Signature: the syringe graduation scale -----
-   Every progress track is drawn like a syringe barrel: a fill sitting over
-   tick marks every 10%, with taller marks at each quarter. */
-.scale {
+/* ----- Signature: the syringe scale, softened -----
+   Every progress track is a rounded capsule. Thin notches at each quarter
+   cut through the fill, a quiet echo of a syringe barrel's graduations. */
+.scale,
+.cycle-bar {
+  --notch: color-mix(in oklab, var(--surface) 80%, transparent);
   position: relative;
-  height: 14px;
+  height: 10px;
   display: flex;
-  border-bottom: 1px solid var(--line-strong);
+  background: var(--surface-2);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
 }
 
 .scale::after,
@@ -255,25 +279,22 @@ textarea {
   inset: 0;
   pointer-events: none;
   background:
-    repeating-linear-gradient(to right, var(--line-strong) 0 1px, transparent 1px 25%)
-      bottom / calc(100% + 1px) 9px no-repeat,
-    repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px 10%)
-      bottom / calc(100% + 1px) 5px no-repeat;
+    linear-gradient(var(--notch), var(--notch)) 25% 0 / 2px 100% no-repeat,
+    linear-gradient(var(--notch), var(--notch)) 50% 0 / 2px 100% no-repeat,
+    linear-gradient(var(--notch), var(--notch)) 75% 0 / 2px 100% no-repeat;
 }
 
 .scale-fill {
-  height: 6px;
-  align-self: flex-end;
+  height: 100%;
   background: var(--accent);
-  border-radius: 1px 1px 0 0;
+  border-radius: var(--radius-pill);
   transition: width 0.6s var(--ease-out);
 }
 
 .scale-fill-rest {
-  height: 6px;
-  align-self: flex-end;
+  height: 100%;
   background: var(--faint);
-  border-radius: 1px 1px 0 0;
+  border-radius: var(--radius-pill);
 }
 
 /* ----- Section titles: a quiet ruled label, not a shouting eyebrow ----- */
@@ -288,10 +309,8 @@ textarea {
 .section-head h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-stretch: 92%;
-  font-size: 1.05rem;
-  font-weight: 650;
-  letter-spacing: -0.005em;
+  font-size: 1.15rem;
+  font-weight: 800;
 }
 
 .section-head .section-count {
@@ -307,22 +326,30 @@ textarea {
 
 .searchbar-input {
   width: 100%;
-  min-height: 46px;
-  padding: 12px 14px;
+  min-height: 50px;
+  padding: 12px 18px 12px 46px;
   font-size: 1rem;
   color: var(--text);
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  outline: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%2398a6a1' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M16 16l4.5 4.5'/%3E%3C/svg%3E")
+      16px 50% / 20px no-repeat,
+    var(--surface);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--lift);
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .searchbar-input::placeholder {
   color: var(--muted);
 }
 
-.searchbar-input:focus {
+.searchbar-input:focus,
+.searchbar-input:focus-visible {
+  outline: none;
   border-color: var(--accent);
+  box-shadow: var(--focus-ring);
 }
 
 .result-count {
@@ -331,39 +358,71 @@ textarea {
 }
 
 /* ----- Library: list ----- */
+/* One rounded group of rows, iOS-list style, each with a chevron. */
 .peptide-list {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 6px 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--lift);
+}
+
+.peptide-list li + li .peptide-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18px;
+  right: 0;
+  border-top: 1px solid var(--line);
 }
 
 .peptide-row {
+  position: relative;
   width: 100%;
   min-height: 64px;
   text-align: left;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 14px 16px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  justify-content: center;
+  gap: 2px;
+  padding: 12px 48px 12px 18px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
   color: var(--text);
   cursor: pointer;
   transition: background 0.15s;
 }
 
-.peptide-row:active,
+.peptide-row::after {
+  content: "";
+  position: absolute;
+  right: 22px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--faint);
+  border-top: 2px solid var(--faint);
+  border-radius: 1px;
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.peptide-row:active {
+  background: var(--surface-2);
+}
+
 .peptide-row:focus-visible {
-  border-color: var(--accent);
+  outline-offset: -3px;
+  border-radius: var(--radius-sm);
 }
 
 .peptide-row-name {
-  font-size: 1.02rem;
-  font-weight: 650;
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 800;
 }
 
 .peptide-row-category {
@@ -410,13 +469,12 @@ textarea {
   gap: 10px;
   align-items: baseline;
   border-radius: var(--radius-sm);
-  padding: 10px 12px;
+  padding: 12px 14px;
   margin: 0 0 18px;
   font-size: 0.85rem;
   line-height: 1.4;
   color: var(--text);
   background: var(--surface-2);
-  border: 1px solid var(--line);
 }
 
 .detail-field {
@@ -464,25 +522,41 @@ textarea {
 
 .tab {
   flex: 1;
-  min-height: 54px;
-  padding: 8px 2px 6px;
+  min-height: 58px;
+  padding: 7px 2px 6px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   background: none;
   border: none;
   color: var(--faint);
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  font-size: 0.75rem;
+  font-weight: 700;
   cursor: pointer;
   transition: color 0.2s var(--ease-out);
 }
 
+/* The icon sits in a capsule that fills in when its tab is active. */
+.tab .icon {
+  box-sizing: content-box;
+  padding: 3px 16px;
+  border-radius: var(--radius-pill);
+  transition: background 0.3s var(--ease-out);
+}
+
 .tab-active {
   color: var(--accent);
+}
+
+.tab-active .icon {
+  background: var(--accent-soft);
+}
+
+.tab:focus-visible {
+  outline-offset: -4px;
+  border-radius: var(--radius-sm);
 }
 
 /* ----- Stack list / header ----- */
@@ -512,13 +586,14 @@ textarea {
   background: var(--accent);
   color: var(--accent-ink);
   border: none;
-  border-radius: var(--radius-sm);
-  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  padding: 10px 20px;
   font-size: 0.95rem;
-  font-weight: 650;
+  font-weight: 750;
   cursor: pointer;
   white-space: nowrap;
-  transition: transform 0.15s var(--ease-out), filter 0.15s;
+  box-shadow: 0 8px 18px -12px color-mix(in oklab, var(--accent) 70%, transparent);
+  transition: transform 0.2s var(--ease-out), filter 0.15s;
 }
 
 .primary-button:active {
@@ -529,25 +604,47 @@ textarea {
 .primary-button:disabled {
   background: var(--surface-2);
   color: var(--faint);
+  box-shadow: none;
   cursor: not-allowed;
 }
 
 .primary-button.full {
   width: 100%;
+  min-height: 52px;
   padding: 14px;
-  font-size: 1rem;
+  font-size: 1.02rem;
   margin-top: 8px;
 }
 
+/* Secondary actions: a soft tinted capsule, still a full 44pt target. */
 .link-button {
   min-height: 44px;
-  background: none;
+  min-width: 44px;
+  background: var(--accent-soft);
   border: none;
+  border-radius: var(--radius-pill);
   color: var(--accent);
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: 0.86rem;
+  font-weight: 700;
   cursor: pointer;
-  padding: 4px 6px;
+  padding: 6px 16px;
+  white-space: nowrap;
+  transition: transform 0.2s var(--ease-out), background 0.15s;
+}
+
+.link-button:active {
+  transform: scale(0.96);
+  background: color-mix(in oklab, var(--accent) 24%, transparent);
+}
+
+.link-button.neutral {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.link-button.danger {
+  background: color-mix(in oklab, var(--bad) 13%, transparent);
+  color: var(--bad);
 }
 
 /* ----- Add-to-stack form ----- */
@@ -580,19 +677,37 @@ textarea {
 
 .form-input {
   width: 100%;
-  min-height: 44px;
-  padding: 10px 12px;
+  min-height: 48px;
+  padding: 11px 14px;
   font-size: 1rem;
   color: var(--text);
   background: var(--surface-2);
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  outline: none;
   font-family: inherit;
+  transition: border-color 0.15s, box-shadow 0.2s var(--ease-out);
 }
 
-.form-input:focus {
+.form-input::placeholder {
+  color: var(--faint);
+}
+
+/* Focus: accent edge plus a soft ring, visible in low light. */
+.form-input:focus,
+.form-input:focus-visible {
+  outline: none;
   border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.form-input[aria-invalid="true"] {
+  border-color: var(--bad);
+}
+
+.form-error {
+  font-size: 0.8rem;
+  color: var(--bad);
+  margin: 0;
 }
 
 .form-row {
@@ -609,9 +724,8 @@ textarea {
 /* ----- Live dose calculator panel ----- */
 .calc-panel {
   background: var(--accent-soft);
-  border: 1px solid color-mix(in oklab, var(--accent) 30%, transparent);
   border-radius: var(--radius-sm);
-  padding: 12px 14px;
+  padding: 14px 16px;
 }
 
 .calc-headline {
@@ -645,8 +759,9 @@ textarea {
 }
 
 .stack-item-name {
-  font-size: 1.05rem;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 850;
 }
 
 /* Inline edit form inside a stack card */
@@ -670,6 +785,13 @@ textarea {
   font-size: 0.95rem;
 }
 
+.stack-item-dose strong {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 850;
+  color: var(--accent);
+}
+
 .stack-item-meta {
   margin-top: 6px;
   font-size: 0.82rem;
@@ -685,32 +807,23 @@ textarea {
   margin-top: 12px;
 }
 
-.cycle-bar {
-  position: relative;
-  height: 14px;
-  display: flex;
-  border-bottom: 1px solid var(--line-strong);
-}
-
 .cycle-fill {
-  height: 6px;
-  align-self: flex-end;
+  height: 100%;
   background: var(--accent);
-  border-radius: 1px 1px 0 0;
+  border-radius: var(--radius-pill);
   transition: width 0.6s var(--ease-out);
 }
 
 /* When a rest phase follows the on phase the two fills sit side by side, so
    square off the junction between them. */
 .cycle-bar-2phase .cycle-fill {
-  border-radius: 1px 0 0 0;
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
 }
 
 .cycle-fill-rest {
-  height: 6px;
-  align-self: flex-end;
+  height: 100%;
   background: var(--faint);
-  border-radius: 0 1px 0 0;
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
 }
 
 .cycle-text {
@@ -719,9 +832,8 @@ textarea {
 }
 
 .cycle-restart-btn {
-  margin-top: 10px;
-  font-size: 0.85rem;
-  padding: 7px 14px;
+  margin-top: 12px;
+  font-size: 0.88rem;
 }
 
 /* ----- Feature 3: Reconstitution tracker ----- */
@@ -742,9 +854,11 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  padding: 4px 11px 4px 9px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, currentColor 14%, transparent);
   font-size: 0.8rem;
-  font-weight: 600;
-  margin-left: 8px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -769,14 +883,20 @@ textarea {
 }
 
 .recon-date-input {
-  min-height: 40px;
-  padding: 6px 10px;
-  font-size: 0.9rem;
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 0.95rem;
   color: var(--text);
   background: var(--surface-2);
-  border: 1px solid var(--line);
-  border-radius: 9px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-pill);
   font-family: inherit;
+}
+
+.recon-date-input:focus,
+.recon-date-input:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 /* ===== Feature 4: Injection-site rotation ================================= */
@@ -800,13 +920,12 @@ textarea {
   gap: 10px;
   align-items: baseline;
   border-radius: var(--radius-sm);
-  padding: 10px 12px;
+  padding: 12px 14px;
   margin-bottom: 12px;
   font-size: 0.85rem;
   line-height: 1.4;
   color: var(--text);
-  background: var(--surface-2);
-  border: 1px solid var(--line);
+  background: color-mix(in oklab, var(--dot, var(--warn)) 9%, var(--surface-2));
 }
 
 .sites-warning-yellow {
@@ -829,10 +948,10 @@ textarea {
 }
 
 .sites-confirm {
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  padding: 14px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--lift);
+  padding: 16px 18px;
   margin-bottom: 14px;
 }
 
@@ -844,8 +963,9 @@ textarea {
 
 .sites-confirm-actions {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   align-items: center;
+  flex-wrap: wrap;
 }
 
 /* ----- Top bar (banner + edit toggle) ----- */
@@ -869,10 +989,7 @@ textarea {
 }
 
 .site-edit-btn {
-  color: var(--accent);
   font-size: 0.9rem;
-  padding: 4px 2px;
-  white-space: nowrap;
 }
 
 .sites-edit-hint {
@@ -885,22 +1002,22 @@ textarea {
 /* ----- Front / Back toggle ----- */
 .body-view-toggle {
   display: flex;
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 3px;
-  gap: 3px;
+  background: var(--surface);
+  box-shadow: var(--lift);
+  border-radius: var(--radius-pill);
+  padding: 4px;
+  gap: 4px;
   width: fit-content;
   margin: 0 auto 14px;
 }
 
 .body-view-btn {
-  min-height: 36px;
-  padding: 6px 28px;
+  min-height: 44px;
+  padding: 6px 30px;
   border: none;
-  border-radius: 9px;
-  font-size: 0.88rem;
-  font-weight: 600;
+  border-radius: var(--radius-pill);
+  font-size: 0.9rem;
+  font-weight: 700;
   cursor: pointer;
   background: transparent;
   color: var(--muted);
@@ -909,9 +1026,8 @@ textarea {
 }
 
 .body-view-btn.active {
-  background: var(--line-strong);
-  color: var(--text);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 /* ----- SVG body panel ----- */
@@ -966,10 +1082,9 @@ textarea {
   max-width: 600px;
   margin: 0 auto;
   background: var(--surface);
-  border-top: 1px solid var(--line-strong);
-  border-radius: 20px 20px 0 0;
-  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.5);
-  padding: 14px 16px;
+  border-radius: 28px 28px 0 0;
+  box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.55);
+  padding: 16px 18px;
   padding-bottom: max(env(safe-area-inset-bottom), 14px);
   display: flex;
   flex-direction: column;
@@ -1010,8 +1125,8 @@ textarea {
 .nudge-btn {
   background: var(--surface-2);
   color: var(--accent);
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  border: none;
+  border-radius: 14px;
   font-size: 1.05rem;
   line-height: 1;
   cursor: pointer;
@@ -1055,10 +1170,10 @@ textarea {
 
 .danger-button {
   min-height: 44px;
-  background: color-mix(in oklab, var(--bad) 12%, transparent);
+  background: color-mix(in oklab, var(--bad) 13%, transparent);
   color: var(--bad);
-  border: 1px solid color-mix(in oklab, var(--bad) 28%, transparent);
-  border-radius: var(--radius-sm);
+  border: none;
+  border-radius: var(--radius-pill);
   padding: 10px 14px;
   font-size: 0.9rem;
   font-weight: 600;
@@ -1068,10 +1183,9 @@ textarea {
 }
 
 .danger-confirm {
-  background: color-mix(in oklab, var(--bad) 6%, transparent);
-  border: 1px solid color-mix(in oklab, var(--bad) 20%, transparent);
-  border-radius: 10px;
-  padding: 12px;
+  background: color-mix(in oklab, var(--bad) 8%, transparent);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
 }
 
 /* ===== Feature 5: Today dashboard ========================================= */
@@ -1097,24 +1211,23 @@ textarea {
   justify-content: space-between;
   gap: 12px;
   font-family: var(--font-display);
-  font-stretch: 92%;
-  font-size: 1.05rem;
-  font-weight: 650;
+  font-size: 1.15rem;
+  font-weight: 800;
   color: var(--text);
-  margin: 26px 2px 10px;
+  margin: 28px 4px 12px;
 }
 
 /* ----- Due-today cards ----- */
 .today-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
 .today-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .today-card-header {
@@ -1126,10 +1239,8 @@ textarea {
 
 .today-card-name {
   font-family: var(--font-display);
-  font-stretch: 92%;
-  font-size: 1.2rem;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-size: 1.3rem;
+  font-weight: 850;
 }
 
 .today-card-meta {
@@ -1150,15 +1261,29 @@ textarea {
 
 .today-recon-warn {
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 4px 10px;
   align-items: baseline;
   border-radius: var(--radius-sm);
-  padding: 10px 12px;
+  padding: 12px 14px;
   font-size: 0.85rem;
   line-height: 1.4;
   color: var(--text);
-  background: var(--surface-2);
-  border: 1px solid var(--line);
+  background: color-mix(in oklab, var(--dot, var(--warn)) 9%, var(--surface-2));
+}
+
+.today-recon-warn .warn-text {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* A recovery action under a warning sentence, e.g. "Mixed a new vial". */
+.warn-action {
+  flex-basis: 100%;
+  display: flex;
+  justify-content: flex-start;
+  padding-left: 17px;
+  margin-top: 6px;
 }
 
 /* ----- Inactive / complete / upcoming compact list ----- */
@@ -1166,9 +1291,9 @@ textarea {
   display: flex;
   flex-direction: column;
   background: var(--surface);
-  border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 4px 16px;
+  box-shadow: var(--lift);
+  padding: 4px 18px;
 }
 
 .today-inactive-item {
@@ -1190,15 +1315,15 @@ textarea {
 }
 
 .day-chip {
-  min-height: 38px;
-  min-width: 44px;
-  padding: 6px 10px;
+  min-height: 44px;
+  min-width: 48px;
+  padding: 6px 12px;
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
+  border-radius: var(--radius-pill);
   background: none;
   color: var(--muted);
-  font-size: 0.82rem;
-  font-weight: 600;
+  font-size: 0.85rem;
+  font-weight: 700;
   font-family: inherit;
   cursor: pointer;
 }
@@ -1234,36 +1359,40 @@ textarea {
 }
 
 .today-undo-btn {
-  color: var(--accent);
-  font-size: 0.82rem;
+  font-size: 0.84rem;
 }
 
-/* Prominent banner shown on the Sites screen while logging a dose. */
+.logged-detail {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.8rem;
+}
+
+/* Prominent banner shown on the Sites screen while logging a dose. It sticks
+   under the title so log mode is always visible, however far you scroll. */
 .sites-log-banner {
+  position: sticky;
+  top: calc(max(env(safe-area-inset-top), 18px) + 52px);
+  z-index: 15;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  background: var(--accent-soft);
-  border: 1px solid color-mix(in oklab, var(--accent) 40%, transparent);
+  background: color-mix(in oklab, var(--accent) 16%, var(--bg));
   border-radius: var(--radius-sm);
-  padding: 10px 14px;
+  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.9);
+  padding: 8px 8px 8px 16px;
   margin-bottom: 14px;
   font-size: 0.9rem;
   line-height: 1.4;
-}
-
-.sites-log-banner .link-button {
-  color: var(--text);
-  font-weight: 600;
-  white-space: nowrap;
 }
 
 /* ===== New features: BAC water tracker + cycle rest tracking ============== */
 
 /* ----- Shared form grouping (Cycle & rest section) ----- */
 .form-section {
-  border: 1px solid var(--line);
+  border: none;
+  background: color-mix(in oklab, var(--surface-2) 55%, transparent);
   border-radius: var(--radius-sm);
   padding: 12px 14px 14px;
   margin: 4px 0 2px;
@@ -1279,17 +1408,18 @@ textarea {
 
 .form-check {
   display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  font-size: 0.88rem;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 0.9rem;
   line-height: 1.35;
-  margin: 2px 0 10px;
+  margin: 2px 0 8px;
   cursor: pointer;
 }
 
 .form-check input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
   margin: 0;
   flex-shrink: 0;
   accent-color: var(--accent);
@@ -1329,8 +1459,6 @@ textarea {
 }
 
 .bac-new-btn {
-  padding-left: 0;
-  padding-right: 0;
   white-space: nowrap;
 }
 
@@ -1353,8 +1481,7 @@ textarea {
 .today-restart-btn {
   white-space: nowrap;
   flex-shrink: 0;
-  font-size: 0.85rem;
-  padding: 6px 12px;
+  font-size: 0.86rem;
 }
 
 /* Section rows inside grouped lists: no rule above the first row. */
@@ -1366,7 +1493,7 @@ textarea {
 @media (hover: hover) {
   .primary-button:hover { filter: brightness(1.06); }
   .peptide-row:hover { background: var(--surface-2); }
-  .link-button:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .link-button:hover { background: color-mix(in oklab, var(--accent) 22%, transparent); }
   .tab:hover { color: var(--muted); }
 }
 
@@ -1397,8 +1524,7 @@ textarea {
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--surface);
-  border-top: 1px solid var(--line-strong);
-  border-radius: 22px 22px 0 0;
+  border-radius: 28px 28px 0 0;
   padding: 8px 20px max(env(safe-area-inset-bottom), 20px);
   box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.5);
   animation: sheet-rise 0.42s var(--ease-out);
@@ -1421,10 +1547,8 @@ textarea {
 .sheet-head h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-stretch: 88%;
-  font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: -0.015em;
+  font-size: 1.55rem;
+  font-weight: 850;
 }
 
 .sheet-group {
@@ -1464,11 +1588,11 @@ textarea {
 }
 
 .secondary-button {
-  min-height: 48px;
+  min-height: 52px;
   background: var(--surface-2);
   color: var(--text);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
+  border: none;
+  border-radius: var(--radius-pill);
   padding: 12px 16px;
   font-size: 0.95rem;
   font-weight: 600;
@@ -1486,9 +1610,8 @@ textarea {
 
 .sheet-confirm {
   background: var(--surface-2);
-  border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
-  padding: 14px;
+  padding: 16px;
 }
 
 .sheet-confirm p {
@@ -1499,9 +1622,16 @@ textarea {
 
 .sheet-message {
   margin: 14px 0 0;
+  padding: 0;
+  background: none;
   white-space: normal;
   align-items: baseline;
   line-height: 1.4;
+}
+
+.sheet-meta {
+  margin: 12px 0 0;
+  font-size: 0.85rem;
 }
 
 @keyframes sheet-rise {
@@ -1533,19 +1663,22 @@ textarea {
 }
 
 .dose-readout-value {
-  font-size: 3.1rem;
-  font-weight: 700;
-  font-stretch: 78%;
-  letter-spacing: -0.03em;
-  line-height: 0.95;
+  font-size: 3.3rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1;
   color: var(--accent);
 }
 
 .dose-readout-unit {
-  font-size: 1.05rem;
-  font-weight: 600;
-  font-stretch: 88%;
+  font-size: 1.1rem;
+  font-weight: 800;
   color: var(--text);
+}
+
+/* Vial past its window: the number stops looking like an invitation. */
+.today-card.is-expired .dose-readout-value {
+  color: var(--muted);
 }
 
 .dose-readout-detail {
@@ -1571,4 +1704,134 @@ textarea {
 
 .today-date {
   color: var(--muted);
+}
+
+/* ===== Toast: confirms an action and offers Undo ========================= */
+
+.toast-region {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom) + 72px);
+  z-index: 70;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 560px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 6px 6px 18px;
+  background: #24302c;
+  color: var(--text);
+  border-radius: var(--radius-pill);
+  box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.9);
+  font-size: 0.92rem;
+  font-weight: 600;
+  animation: toast-in 0.45s var(--ease-spring);
+}
+
+.toast-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.toast::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+
+@keyframes toast-in {
+  from { transform: translateY(16px) scale(0.96); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+
+/* ===== Logged: a small spring when a dose has just been recorded ========= */
+
+.today-logged-badge.just-logged {
+  animation: logged-pop 0.6s var(--ease-spring);
+}
+
+@keyframes logged-pop {
+  0%   { transform: scale(0.6); opacity: 0; }
+  60%  { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+/* ===== Body map: sites are buttons ======================================== */
+
+.site-hit {
+  outline: none;
+}
+
+.site-hit:focus-visible .site-bubble {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+/* Confirm before a dose is recorded at a site: pinned to the bottom, where
+   the thumb already is. */
+.log-confirm-panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  background: var(--surface);
+  border-radius: 28px 28px 0 0;
+  box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.55);
+  padding: 20px 20px max(env(safe-area-inset-bottom), 18px);
+  animation: sheet-rise 0.42s var(--ease-out);
+}
+
+.log-confirm-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 850;
+}
+
+.log-confirm-detail {
+  margin: 4px 0 14px;
+  font-size: 0.9rem;
+}
+
+.log-confirm-panel .notice {
+  margin-bottom: 14px;
+}
+
+.log-confirm-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.log-confirm-actions .primary-button {
+  flex: 1;
+  min-height: 52px;
+}
+
+.log-confirm-actions .link-button {
+  min-height: 52px;
+}
+
+.empty-action {
+  margin-top: 16px;
+}
+
+.bac-card .today-recon-warn {
+  margin-top: 14px;
 }

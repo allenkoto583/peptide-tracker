@@ -5,23 +5,15 @@ import {
   nextCycleDate,
   restDayOf,
   restDaysRemaining,
+  scheduleLabel,
 } from "../lib/scheduleCalc.js";
+import { fmtShort } from "../lib/format.js";
 import EditStackItemForm from "./EditStackItemForm.jsx";
 
 function todayISO() {
   const d = new Date();
   const offsetMs = d.getTimezoneOffset() * 60000;
   return new Date(d.getTime() - offsetMs).toISOString().slice(0, 10);
-}
-
-// "2026-10-04" → "Oct 4". Parsed as parts so the local day never shifts.
-function fmtShort(iso) {
-  if (!iso) return null;
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-  });
 }
 
 const STATUS_LABEL = { fresh: "Fresh", warning: "Expiring soon", expired: "Expired" };
@@ -60,7 +52,7 @@ export default function StackItemCard({ item, onRemove, onUpdate, onStartNextCyc
 
   let cycleText = null;
   if (item.continuous) {
-    cycleText = "Running continuously — no cycle or rest period";
+    cycleText = "Running continuously, no cycle or rest period";
   } else if (status === "upcoming") {
     cycleText = `Cycle ${cycleNo} · starts ${fmtShort(item.cycleStart)}`;
   } else if (status === "resting") {
@@ -68,12 +60,12 @@ export default function StackItemCard({ item, onRemove, onUpdate, onStartNextCyc
     const left = restDaysRemaining(item);
     cycleText =
       `Cycle ${cycleNo} · Rest day ${restDay} of ${restDays}` +
-      (left != null ? ` — ${left} day${left === 1 ? "" : "s"} left` : "") +
+      (left != null ? ` · ${left} day${left === 1 ? "" : "s"} left` : "") +
       (next ? `, next cycle ${next}` : "");
   } else if (status === "complete") {
     cycleText =
       restDays > 0
-        ? `Cycle ${cycleNo} · Rest complete — ready to start the next cycle`
+        ? `Cycle ${cycleNo} · Rest complete, ready for the next cycle`
         : `Cycle ${cycleNo} · Cycle finished (${-remaining} day${
             -remaining === 1 ? "" : "s"
           } over)`;
@@ -81,7 +73,7 @@ export default function StackItemCard({ item, onRemove, onUpdate, onStartNextCyc
     cycleText =
       `Cycle ${cycleNo} · Day ${day} of ${len}` +
       (remaining >= 0
-        ? ` — ${remaining} day${remaining === 1 ? "" : "s"} left`
+        ? ` · ${remaining} day${remaining === 1 ? "" : "s"} left`
         : "");
   }
 
@@ -93,7 +85,8 @@ export default function StackItemCard({ item, onRemove, onUpdate, onStartNextCyc
   const daysSince = daysSinceRecon(item.reconDate);
   const reconState = reconStatus(daysSince, item.shelfLifeDays);
 
-  const meta = [item.frequency, item.timing].filter(Boolean).join(" · ");
+  // Same order and source as the Today card: timing, then the real schedule.
+  const meta = [item.timing, scheduleLabel(item.schedule)].filter(Boolean).join(" · ");
 
   // Editing changes only the protocol fields the form reports — id, reconDate,
   // cycleNumber, and any logged dose/site history are never part of `changes`.
@@ -128,10 +121,18 @@ export default function StackItemCard({ item, onRemove, onUpdate, onStartNextCyc
           <div className="stack-item-category muted">{item.category}</div>
         </div>
         <div className="stack-item-actions">
-          <button className="link-button" onClick={() => setEditing(true)}>
+          <button
+            className="link-button"
+            onClick={() => setEditing(true)}
+            aria-label={`Edit ${item.name}`}
+          >
             Edit
           </button>
-          <button className="link-button" onClick={() => onRemove(item.id)}>
+          <button
+            className="link-button danger"
+            onClick={() => onRemove(item.id)}
+            aria-label={`Remove ${item.name}`}
+          >
             Remove
           </button>
         </div>
@@ -183,30 +184,28 @@ export default function StackItemCard({ item, onRemove, onUpdate, onStartNextCyc
         {!item.reconDate ? (
           <button
             className="link-button"
-            style={{ color: "var(--accent)", paddingLeft: 0 }}
             onClick={() => onUpdate(item.id, { reconDate: todayISO() })}
           >
-            + Log recon date
+            + Mixed today
           </button>
         ) : (
           <div className="recon-row">
-            <span>{item.reconDate}</span>
+            <span>Mixed {fmtShort(item.reconDate)}</span>
             <span className="muted">·</span>
-            <span>Day {daysSince}</span>
+            <span>
+              Day {daysSince}
+              {item.shelfLifeDays ? ` of ${item.shelfLifeDays}` : ""}
+            </span>
             {reconState && (
               <span className={`recon-status recon-${reconState}`}>
                 {STATUS_LABEL[reconState]}
-              </span>
-            )}
-            {item.shelfLifeDays && (
-              <span className="muted">
-                (window: {item.shelfLifeDays} days)
               </span>
             )}
             {editingRecon ? (
               <input
                 className="recon-date-input"
                 type="date"
+                aria-label={`${item.name} vial mixed on`}
                 defaultValue={item.reconDate}
                 onChange={(e) => {
                   if (e.target.value) {
@@ -221,6 +220,7 @@ export default function StackItemCard({ item, onRemove, onUpdate, onStartNextCyc
               <button
                 className="link-button"
                 onClick={() => setEditingRecon(true)}
+                aria-label={`Change date: ${item.name} vial`}
               >
                 Change date
               </button>
