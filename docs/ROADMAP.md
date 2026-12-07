@@ -76,7 +76,18 @@ Known limits: a weigh-in deleted on the Withings side isn't deleted in the app; 
 
 Changed from the plan: USDA search and barcodes go **straight from the app**, not through the Worker. Both services allow it, nothing secret is involved, and it works before the Worker is set up. The weekly check-in became a running estimate on Progress rather than a separate weekly screen. Not built yet: photo or text meal estimates (Phase 4), micronutrients, editing a logged amount (remove and re-add for now). To refresh the bundled foods, run `scripts/build-foods.cjs` (instructions at its top).
 
-### Phase 4: AI layer
+### Phase 4: AI layer (in progress; paused Dec 6, 2026 when the usage limit was reached)
+
+Done so far (not yet play-tested or wired into the screens):
+- [x] `src/lib/coach.js`: morning-note rules (severe side effects, weight trend vs goal, plateau, your ladder rules met, HRV vs 30-day normal, yesterday's food, weigh-in gaps); a data snapshot for chat; two chat tools that compute over it (`get_days`, `summarize`); a red-flag filter (sends emergencies to 911/988/prescriber without calling the AI); a dose check that replaces any reply naming a dose you don't already have; a numbers check for the AI note; meal-estimate cleanup.
+- [x] Worker `/api/ai/card` (Haiku 5.5), `/api/ai/meal` and `/api/ai/chat` (Sonnet 5.5 with server-side fallback), a daily cap (`AI_DAILY_CAP`, default 60, table `ai_usage`), and `/api/sync` now reports whether AI is on.
+
+Still to do:
+- [ ] Tests for coach.js and the AI routes (scenario set of 30–50, with a fake Anthropic fetch).
+- [ ] App: morning-note card on Today, "Describe or photo" in Add food with a confirm screen, a chat sheet; `src/lib/ai.js` client.
+- [ ] Play-test, docs (DESIGN.md, worker/README.md for `ANTHROPIC_API_KEY` and re-running `schema.sql`).
+
+Original plan:
 
 - Photo / text meal estimates with a confirm screen.
 - Rules engine computes every number; the AI only explains (principle: "code computes, words explain").

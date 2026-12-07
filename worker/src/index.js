@@ -262,6 +262,7 @@ async function sync(ctx, url) {
     days,
     cursor: rows.length ? rows[rows.length - 1].updated_at : since,
     more: rows.length === SYNC_PAGE,
+    ai: !!ctx.env.ANTHROPIC_API_KEY,
   });
 }
 

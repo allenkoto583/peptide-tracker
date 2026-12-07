@@ -48,19 +48,21 @@ export const disconnect = (conn, provider) => call(conn, `/api/disconnect/${prov
 export const pullNow = (conn) => call(conn, "/api/pull", { method: "POST" });
 
 // Everything changed since the saved cursor, following pages.
-// Returns { body, days, cursor }.
+// Returns { body, days, cursor, ai } (ai: the Worker has an Anthropic key).
 export async function fetchChanges(conn) {
   let cursor = Number(conn.cursor) || 0;
   const body = [];
   const days = [];
+  let ai = false;
   for (let i = 0; i < 50; i++) {
     const page = await call(conn, `/api/sync?since=${cursor}`);
     body.push(...(page.body ?? []));
     days.push(...(page.days ?? []));
     cursor = page.cursor ?? cursor;
+    ai = !!page.ai;
     if (!page.more) break;
   }
-  return { body, days, cursor };
+  return { body, days, cursor, ai };
 }
 
 // Ask the Worker to fetch from Withings / WHOOP first, then download what

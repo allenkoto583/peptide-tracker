@@ -50,3 +50,9 @@ CREATE TABLE IF NOT EXISTS webhook_seen (
   received_at INTEGER NOT NULL,
   PRIMARY KEY (provider, event_id)
 );
+
+-- AI requests per UTC day, for the daily cap (Phase 4).
+CREATE TABLE IF NOT EXISTS ai_usage (
+  day TEXT PRIMARY KEY,
+  calls INTEGER NOT NULL
+);

@@ -86,6 +86,16 @@ export function d1Store(db) {
       return (r.meta?.changes ?? 0) === 0;
     },
     pruneWebhooks: (before) => run("DELETE FROM webhook_seen WHERE received_at < ?", before),
+
+    // Count one AI request for the day; false once the cap is reached.
+    async countAiCall(day, cap) {
+      const r = await run(
+        `INSERT INTO ai_usage (day, calls) VALUES (?, 1)
+         ON CONFLICT(day) DO UPDATE SET calls = ai_usage.calls + 1 WHERE ai_usage.calls < ?`,
+        day, cap
+      );
+      return (r.meta?.changes ?? 0) > 0;
+    },
   };
 }
 
@@ -135,5 +145,12 @@ export function memoryStore() {
     async setCursor(p, patch) { cursors.set(p, { last_update: null, last_run: null, last_error: null, ...(cursors.get(p) ?? {}), ...patch }); },
     async seenWebhook(p, id) { const k = `${p}:${id}`; if (seen.has(k)) return true; seen.add(k); return false; },
     async pruneWebhooks() {},
+    aiCalls: new Map(),
+    async countAiCall(day, cap) {
+      const n = this.aiCalls.get(day) ?? 0;
+      if (n >= cap) return false;
+      this.aiCalls.set(day, n + 1);
+      return true;
+    },
   };
 }

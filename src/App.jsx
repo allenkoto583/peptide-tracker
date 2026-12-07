@@ -292,7 +292,7 @@ export default function App() {
   async function syncWearables() {
     const res = await syncAll(connection);
     const summary = applyWearables(res);
-    setConnection((c) => ({ ...c, cursor: res.cursor, lastSync: new Date().toISOString() }));
+    setConnection((c) => ({ ...c, cursor: res.cursor, ai: !!res.ai, lastSync: new Date().toISOString() }));
     const problems = Object.entries(res.pull ?? {})
       .filter(([, v]) => v && v.ok === false && v.error)
       .map(([k, v]) => `${k === "whoop" ? "WHOOP" : "Withings"}: ${v.error}`);
@@ -322,7 +322,7 @@ export default function App() {
       fetchChanges(connection)
         .then((res) => {
           const summary = applyWearables(res);
-          setConnection((c) => ({ ...c, cursor: res.cursor, lastSync: new Date().toISOString() }));
+          setConnection((c) => ({ ...c, cursor: res.cursor, ai: !!res.ai, lastSync: new Date().toISOString() }));
           if (summary.bodyAdded + summary.daysAdded > 0) showToast(`Synced ${summary.parts.join(", ")}`);
         })
         .catch(() => {})
