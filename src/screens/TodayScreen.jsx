@@ -19,6 +19,7 @@ import { fmtShort, fmtTime } from "../lib/format.js";
 import TodaySummary from "../components/TodaySummary.jsx";
 import DailyLogCard from "../components/DailyLogCard.jsx";
 import LastNightCard from "../components/LastNightCard.jsx";
+import MorningCard from "../components/MorningCard.jsx";
 
 // On Today the status sits beside the compound's name, so it says what it's
 // about: the vial, not the compound.
@@ -97,12 +98,16 @@ export default function TodayScreen({
   foodToday,
   calorieTarget,
   onLogFood,
+  morning = [],
+  connection,
+  onAskCoach,
 }) {
   const banner = (
     <BacWaterBanner bacWater={bacWater} setBacWater={setBacWater} onToast={onToast} />
   );
   const dailyLog = onLogWeight ? (
     <>
+    <MorningCard items={morning} today={todayISO()} connection={connection} onAsk={onAskCoach} />
     <LastNightCard day={lastNight} onOpen={onOpenProgress} />
     <DailyLogCard
       lastWeight={lastWeight}

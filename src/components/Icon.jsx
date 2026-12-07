@@ -120,6 +120,7 @@ const PATHS = {
   chevronLeft: <path d="M14.5 5.5L8 12l6.5 6.5" />,
   chevronDown: <path d="M6.5 9.5L12 15l5.5-5.5" />,
   check: <path d="M5.5 12.5l4 4 9-9" />,
+  send: <path d="M12 19V5.5M6 11l6-6 6 6" />,
   chevronRight: <path d="M9.5 5.5L16 12l-6.5 6.5" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
   trash: (

@@ -4339,3 +4339,208 @@ input.detail-input {
     animation: none;
   }
 }
+
+/* ===== Phase 4: morning note and coach ===================================== */
+
+.morning {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px;
+}
+
+.morning-note {
+  margin: 0;
+  font-size: 1.02rem;
+  line-height: 1.5;
+}
+
+.morning-empty {
+  margin: 0;
+}
+
+.morning-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.morning-item {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  line-height: 1.45;
+}
+
+.morning-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+  transform: translateY(-1px);
+}
+
+.morning-item.is-good .morning-dot {
+  background: var(--ok);
+}
+
+.morning-item.is-warn .morning-dot {
+  background: var(--warn);
+}
+
+.morning-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.morning-ask {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+/* ----- Coach chat ----- */
+.coach {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 150px;
+}
+
+.coach-starters {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.coach-starter {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 16px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--lift);
+  color: var(--text);
+  font: inherit;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.2s var(--ease-out), background 0.15s;
+}
+
+.coach-starter:active {
+  transform: scale(0.98);
+  background: var(--surface-2);
+}
+
+.coach-starter:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.coach-thread {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.coach-msg {
+  max-width: 86%;
+  padding: 12px 16px;
+  border-radius: 20px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.coach-msg.is-user {
+  align-self: flex-end;
+  background: var(--accent-soft);
+  border-bottom-right-radius: 6px;
+}
+
+.coach-msg.is-assistant {
+  align-self: flex-start;
+  background: var(--surface);
+  box-shadow: var(--lift);
+  border-bottom-left-radius: 6px;
+}
+
+.coach-msg.is-flagged {
+  background: color-mix(in oklab, var(--warn) 9%, var(--surface-2));
+}
+
+.coach-msg.is-busy {
+  color: var(--muted);
+}
+
+.coach-compose {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 600px;
+  padding: 10px 16px max(env(safe-area-inset-bottom), 12px);
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+
+.coach-compose-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.coach-compose-row .form-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.coach-send {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  cursor: pointer;
+}
+
+.coach-send:disabled {
+  background: var(--surface-2);
+  color: var(--faint);
+  cursor: default;
+}
+
+.coach-send:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.coach-note {
+  margin: 8px 2px 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.coach-compose .form-error {
+  margin: 0 0 8px;
+}

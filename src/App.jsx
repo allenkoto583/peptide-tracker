@@ -20,6 +20,8 @@ import { symptomLabel } from "./lib/outcomes.js";
 import { combinedWeights, mergeBody, mergeDays } from "./lib/wearables.js";
 import { fetchChanges, isConfigured, syncAll } from "./lib/sync.js";
 import { addDays } from "./lib/dates.js";
+import { buildSnapshot, morningItems } from "./lib/coach.js";
+import CoachSheet from "./components/CoachSheet.jsx";
 
 const TABS = [
   { id: "today",   label: "Today",    title: "Today",     icon: "today" },
@@ -115,6 +117,28 @@ export default function App() {
     (item) => evaluateLadder({ item, symptoms, plateau: plateauFor(item), today: todayStr }),
     [symptoms, plateauFor, todayStr]
   );
+
+  // The morning note on Today: facts worked out from your own data. Ladder
+  // items only in personal mode, and never a dose you didn't write.
+  const focusLadder = settings.personalMode && focusItem ? ladderFor(focusItem) : null;
+  const morning = useMemo(
+    () =>
+      morningItems({
+        today: todayStr,
+        series,
+        plateau,
+        ladder: focusLadder,
+        foodlog,
+        settings,
+        wearable,
+        symptoms,
+        weighInDates: allWeights.map((w) => w.date),
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [todayStr, series, plateau, focusLadder?.status, focusLadder?.stepIndex, foodlog, settings, wearable, symptoms, allWeights]
+  );
+  const makeSnapshot = () =>
+    buildSnapshot({ today: todayStr, series, foodlog, wearable, doses, stack, symptoms, settings, items: morning });
 
   // Ephemeral: which stack item, if any, we're currently logging a dose for.
   const [logTarget, setLogTarget] = useState(null);
@@ -398,6 +422,8 @@ export default function App() {
           onClose={close}
         />
       );
+    if (sheet.kind === "coach")
+      return <CoachSheet connection={connection} makeSnapshot={makeSnapshot} onClose={close} />;
     const item = stack.find((it) => it.id === sheet.itemId);
     if (!item) return null;
     if (sheet.kind === "phases")
@@ -453,6 +479,9 @@ export default function App() {
           checkinToday={checkins[todayStr] ?? null}
           onLogWeight={() => setSheet({ kind: "weight" })}
           onCheckIn={() => setSheet({ kind: "checkin" })}
+          morning={morning}
+          connection={connection}
+          onAskCoach={() => setSheet({ kind: "coach" })}
         />
       );
     if (tab === "progress")

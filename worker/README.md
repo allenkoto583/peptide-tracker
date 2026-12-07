@@ -109,6 +109,44 @@ Run these in PowerShell from the project folder.
    opens the service's login page; approve it, close the tab, come back and
    tap **Sync**.
 
+## Optional: the AI coach (Phase 4)
+
+The app works fully without this. With it, Today's morning note is written up
+as a short paragraph, **Ask the coach** answers questions about your own logs,
+and **Log → Describe** estimates a meal from a sentence or a photo.
+
+1. **Get a Claude API key** in your own Anthropic Console account:
+   <https://console.anthropic.com/> → API keys → Create key. (This is separate
+   from a claude.ai subscription and is billed per use. Set a monthly spend
+   limit under Billing while you're there.)
+2. **Give it to the Worker** (it's stored by Cloudflare, never in the app):
+
+   ```powershell
+   npx wrangler secret put ANTHROPIC_API_KEY
+   ```
+
+3. **Update the database** (adds the small table that counts AI calls per day;
+   safe to run again):
+
+   ```powershell
+   npx wrangler d1 execute peptides --remote --file=schema.sql
+   ```
+
+4. **Optional daily cap** (default 60 requests a day): add
+   `AI_DAILY_CAP = "30"` under `[vars]` in `wrangler.toml`.
+5. **Deploy** again (`npm run deploy`), then tap **Sync** in the app. The coach
+   switches on when the Worker reports AI is set up.
+
+What gets sent: for the morning note, only the few facts the app already
+worked out; for chat, your question plus the last 60 days of your logs; for
+Describe, your text or photo. Nothing is stored on the Worker. Red-flag
+messages (chest pain, trouble breathing and so on) are answered by the app
+itself and never sent; replies that name a dose you don't already have are
+replaced.
+
+Rough cost: Haiku writes the morning note (a fraction of a cent a day), Sonnet
+handles chat and meal estimates (about a cent or two per question or photo).
+
 ## Good to know
 
 - **Body fat from a scale** is an estimate that swings a lot day to day. The
@@ -129,9 +167,12 @@ Run these in PowerShell from the project folder.
 ## For developers
 
 - `src/index.js`: routes, token refresh, pulling. `src/providers.js`: the two APIs.
+  `src/ai.js`: the AI routes (`/api/ai/card`, `/meal`, `/chat`); their rules and
+  guard rails live in `../src/lib/coach.js`, shared with the app.
   `src/store.js`: D1 access (plus an in-memory copy for tests). `src/crypto.js`: AES-GCM, HMAC.
 - Data conversion is shared with the app: `../src/lib/wearables.js`.
-- Tests run with the app's: `npm test` in the project root.
+- Tests run with the app's: `npm test` in the project root. `test/ai.test.js`
+  fakes the Anthropic API, so no key is needed.
 - `npm run check` bundles without deploying.
 - Local testing: put the secrets in `worker/.dev.vars` (ignored by git), run
   `npx wrangler d1 execute peptides --local --file=schema.sql`, then `npm run dev`

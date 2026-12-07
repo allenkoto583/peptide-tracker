@@ -2,7 +2,7 @@
 
 The plan for growing the personal peptide tracker into one app that combines peptides, nutrition, body composition (Withings scale), recovery (WHOOP) and an AI coach. This file is the single place to see what's done, what's next, and what was decided. Update it at the end of every phase.
 
-_Last updated: December 6, 2026 (Phases 2 and 3 built overnight; Food tab redesigned in a meal-diary layout)_
+_Last updated: December 6, 2026 (Phases 2–4 built overnight; Food tab redesigned in a meal-diary layout)_
 
 ## Where things stand
 
@@ -80,18 +80,18 @@ Known limits: a weigh-in deleted on the Withings side isn't deleted in the app; 
 - [ ] **Owner to OK: Food replaced Library in the tab bar.** The library is now a "Peptide library" card at the bottom of My Stack. Five tabs is the most that fit one-handed; say if you'd rather have it the other way.
 - [ ] Optional: a free api.data.gov key in Settings → Nutrition (the shared key allows about 10 online searches an hour).
 
-Changed from the plan: USDA search and barcodes go **straight from the app**, not through the Worker. Both services allow it, nothing secret is involved, and it works before the Worker is set up. The weekly check-in became a running estimate on Progress rather than a separate weekly screen. Not built yet: photo or text meal estimates (Phase 4), micronutrients, editing a logged amount (remove and re-add for now). To refresh the bundled foods, run `scripts/build-foods.cjs` (instructions at its top).
+Changed from the plan: USDA search and barcodes go **straight from the app**, not through the Worker. Both services allow it, nothing secret is involved, and it works before the Worker is set up. The weekly check-in became a running estimate on Progress rather than a separate weekly screen. Not built yet: micronutrients, editing a logged amount (remove and re-add for now). To refresh the bundled foods, run `scripts/build-foods.cjs` (instructions at its top).
 
-### Phase 4: AI layer (in progress; paused Dec 6, 2026 when the usage limit was reached)
+### Phase 4: AI layer (built Dec 6, 2026; owner to review; needs the Worker plus an Anthropic key to switch on)
 
-Done so far (not yet play-tested or wired into the screens):
-- [x] `src/lib/coach.js`: morning-note rules (severe side effects, weight trend vs goal, plateau, your ladder rules met, HRV vs 30-day normal, yesterday's food, weigh-in gaps); a data snapshot for chat; two chat tools that compute over it (`get_days`, `summarize`); a red-flag filter (sends emergencies to 911/988/prescriber without calling the AI); a dose check that replaces any reply naming a dose you don't already have; a numbers check for the AI note; meal-estimate cleanup.
-- [x] Worker `/api/ai/card` (Haiku 5.5), `/api/ai/meal` and `/api/ai/chat` (Sonnet 5.5 with server-side fallback), a daily cap (`AI_DAILY_CAP`, default 60, table `ai_usage`), and `/api/sync` now reports whether AI is on.
-
-Still to do:
-- [ ] Tests for coach.js and the AI routes (scenario set of 30–50, with a fake Anthropic fetch).
-- [ ] App: morning-note card on Today, "Describe or photo" in Add food with a confirm screen, a chat sheet; `src/lib/ai.js` client.
-- [ ] Play-test, docs (DESIGN.md, worker/README.md for `ANTHROPIC_API_KEY` and re-running `schema.sql`).
+- [x] `src/lib/coach.js`: morning-note rules (severe side effects, weight trend vs goal, plateau, your ladder rules met, HRV vs 30-day normal, yesterday's food, weigh-in gaps); a data snapshot for chat; two chat tools that compute over it (`get_days`, `summarize`); a red-flag filter (emergencies go to 911 / 988 / prescriber without calling the AI); a dose check that replaces any reply naming a dose you don't already have; a numbers check for the AI note; meal-estimate cleanup.
+- [x] Worker `/api/ai/card` (Haiku 5.5), `/api/ai/meal` and `/api/ai/chat` (Sonnet 5.5 with server-side fallback), a daily cap (`AI_DAILY_CAP`, default 60, table `ai_usage`), and `/api/sync` reports whether AI is on. Setup steps: `worker/README.md` → "Optional: the AI coach".
+- [x] **This morning** card on Today (`MorningCard.jsx`, above Last night): the facts work offline with no AI. With AI on, they're rewritten once a day (cached in `peptide:coach`), the rewrite may only repeat the facts' numbers, and "Show the facts" switches back.
+- [x] **Coach** (`CoachSheet.jsx`, from "Ask the coach"): starter questions, a chat thread, red flags answered on the phone without sending anything.
+- [x] **Describe a meal** on the Log page (text or photo → review with editable grams → log). Only appears when AI is on.
+- [x] Tests: 145 total; 56 coach scenarios (16 red flags + 6 near-misses, the dose check, the numbers check, every morning rule, tools, meal cleanup) and 16 Worker AI tests against a fake Anthropic API (cap, errors, models, JSON output, tool loop, dose replacement).
+- [ ] **Owner to OK: the "This morning" card on Today** is a layout addition.
+- [ ] Owner's setup when wanted: an Anthropic Console API key → `ANTHROPIC_API_KEY` on the Worker (see the README).
 
 Original plan:
 
