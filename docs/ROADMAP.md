@@ -2,7 +2,7 @@
 
 The plan for growing the personal peptide tracker into one app that combines peptides, nutrition, body composition (Withings scale), recovery (WHOOP) and an AI coach. This file is the single place to see what's done, what's next, and what was decided. Update it at the end of every phase.
 
-_Last updated: December 6, 2026 (Phase 2 built overnight)_
+_Last updated: December 6, 2026 (Phases 2 and 3 built overnight)_
 
 ## Where things stand
 
@@ -62,11 +62,19 @@ The backend is written and tested but **not deployed**: that needs a Cloudflare 
 
 Known limits: a weigh-in deleted on the Withings side isn't deleted in the app; WHOOP history older than 180 days comes only from the file import.
 
-### Phase 3: Nutrition
+### Phase 3: Nutrition (built Dec 6, 2026; owner to review)
 
-- USDA generic foods offline; USDA FoodData Central search and Open Food Facts barcodes through the Worker; barcode scanner.
-- Quick add, recipes, copy yesterday, "day complete" flag.
-- Adaptive TDEE (MacroFactor-style arithmetic) with a weekly check-in; low-confidence windows after dose changes.
+- [x] **Food tab** (`src/screens/FoodScreen.jsx`): day picker, calories against your target with what's left, protein / carbs / fat / fiber, the four meals, remove with Undo, "Copy yesterday" on an empty day (with Undo), "Save as recipe" when a meal has 2+ items, and the **Day complete** switch.
+- [x] **Adding food** (`AddFoodSheet.jsx`): search 322 bundled USDA foods offline; Recent; My foods and recipes; **Search the USDA database** online; **Scan** a barcode (Open Food Facts); **Quick add** (just numbers); **New food** from a label. Then one "How much?" step: amount in g, oz or servings (switching converts), live calories and macros, and the meal.
+- [x] **Barcode scanner**: the phone's own detector where there is one; on iPhone a reader (zxing) that loads only when you tap Scan and is served from the app itself. You can always type the number instead.
+- [x] **Calories burned** (Progress, `src/lib/tdee.js`): MacroFactor-style arithmetic, intake on complete days minus the trend-weight change × 3,500 kcal/lb, over the last 21 days (at least 14 complete days). Marked **low confidence** after a dose change, with gaps, or with few weigh-ins, and says why. Before there's enough data it shows progress toward 14 days.
+- [x] **Goal → calorie number**: Settings → Nutrition takes your own calorie and protein targets and a goal (lose / maintain / gain, as % of body weight a week). Progress turns the goal into a calorie number and offers **Use as my target**; it never sets one on its own.
+- [x] **Today → Daily log** has a Food row ("1,122 of 2,191 kcal · 95 g protein") that opens the Food tab.
+- [x] Tests: 73 total (`npm test`), including portions, search, Open Food Facts / USDA parsing and the calorie-burn math.
+- [ ] **Owner to OK: Food replaced Library in the tab bar.** The library is now a "Peptide library" card at the bottom of My Stack. Five tabs is the most that fit one-handed; say if you'd rather have it the other way.
+- [ ] Optional: a free api.data.gov key in Settings → Nutrition (the shared key allows about 10 online searches an hour).
+
+Changed from the plan: USDA search and barcodes go **straight from the app**, not through the Worker. Both services allow it, nothing secret is involved, and it works before the Worker is set up. The weekly check-in became a running estimate on Progress rather than a separate weekly screen. Not built yet: photo or text meal estimates (Phase 4), micronutrients, editing a logged amount (remove and re-add for now). To refresh the bundled foods, run `scripts/build-foods.cjs` (instructions at its top).
 
 ### Phase 4: AI layer
 
@@ -99,6 +107,7 @@ Known limits: a weigh-in deleted on the Withings side isn't deleted in the app; 
 - **Phone app first**: skip website-only design rules (state in the URL, SEO, hover-only controls, desktop layouts).
 - **Git**: no pull request yet. Pushing branches is fine when asked; merging into `main` deploys to the phone, so only on request.
 - **Storage**: stay on localStorage (not IndexedDB) for now. A year of food logs is about 650 KB, well inside the limit, and a storage move is risky. Revisit if the backup file passes ~2 MB.
+- **Food data**: `peptide:foodlog` (by date: entries with their own calories and macros, plus `complete`), `peptide:myfoods` (your foods and recipes), `peptide:recentfoods` (last 40). An entry keeps its numbers, so editing a food later doesn't rewrite history.
 - **Wearable data**: `peptide:body` (Withings weigh-ins), `peptide:wearable` (WHOOP days by date), `peptide:connection` (Worker address, key, sync cursor; the key is stripped from backups).
 - **Impeccable**: design hook on; `buildPath` is `code`; DESIGN.md is intentionally **not** compacted (keep the rules readable).
 
@@ -113,7 +122,7 @@ Known limits: a weigh-in deleted on the Withings side isn't deleted in the app; 
   - a color per compound.
 - Owner's iOS version (Web Push needs 16.4+; camera quirks vary) and exact Withings scale model (decides which body-composition values exist).
 - WHOOP developer access and whether its API terms allow sending data to an AI model.
-- Goal settings for the coach: target rate (% body weight per week), plateau threshold, protein target, check-in day.
+- Goal settings for the coach: plateau threshold and check-in day (target rate, calorie and protein targets are now in Settings → Nutrition).
 
 ## Where the detail lives
 

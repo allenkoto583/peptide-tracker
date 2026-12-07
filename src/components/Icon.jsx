@@ -45,6 +45,28 @@ const PATHS = {
       <circle cx="12" cy="12" r="3" />
     </>
   ),
+  food: (
+    // A bowl with steam: food, not a specific diet.
+    <>
+      <path d="M3.5 11.5h17c0 4.4-3.8 8-8.5 8s-8.5-3.6-8.5-8z" />
+      <path d="M9 8.5c-.8-1 .8-2 0-3M12.5 8.5c-.8-1 .8-2 0-3M16 8.5c-.8-1 .8-2 0-3" />
+    </>
+  ),
+  scan: (
+    <>
+      <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" />
+      <path d="M8 8.5v7M11 8.5v7M13.5 8.5v7M16 8.5v7" />
+    </>
+  ),
+  plus: <path d="M12 5v14M5 12h14" />,
+  search: (
+    <>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="M16 16l4 4" />
+    </>
+  ),
+  chevronLeft: <path d="M14.5 5.5L8 12l6.5 6.5" />,
+  chevronRight: <path d="M9.5 5.5L16 12l-6.5 6.5" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
   trash: (
     <>

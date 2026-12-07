@@ -3,6 +3,7 @@ import Sheet from "./Sheet.jsx";
 import { exportBackup, restoreBackup, validateBackup } from "../lib/backup.js";
 import { DEFAULT_SETTINGS } from "../lib/settings.js";
 import HealthDataSettings from "./HealthDataSettings.jsx";
+import NutritionSettings from "./NutritionSettings.jsx";
 
 // App-level settings: goals that the Progress screen checks against, the
 // personal-mode switch for the dose ladder, and backup / restore (everything
@@ -194,6 +195,8 @@ export default function SettingsSheet({
           />
         </label>
       </section>
+
+      <NutritionSettings settings={settings} update={update} />
 
       <HealthDataSettings
         connection={connection}

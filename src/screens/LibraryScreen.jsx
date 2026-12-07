@@ -3,11 +3,14 @@ import { peptides } from "../data/peptides.js";
 import SearchBar from "../components/SearchBar.jsx";
 import PeptideList from "../components/PeptideList.jsx";
 import PeptideDetail from "../components/PeptideDetail.jsx";
+import Icon from "../components/Icon.jsx";
 
 // The library screen owns two pieces of state:
 //   query    — the current search text
 //   selected — the peptide whose detail view is open (null = show the list)
-export default function LibraryScreen() {
+// `onExit` (optional) adds a back link to the list view, for when the library
+// is opened from My Stack; the detail view keeps its own "Back to library".
+export default function LibraryScreen({ onExit }) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(null);
 
@@ -34,6 +37,11 @@ export default function LibraryScreen() {
 
   return (
     <div>
+      {onExit && (
+        <button className="link-button back-link" onClick={onExit}>
+          <Icon name="chevronLeft" size={18} /> My Stack
+        </button>
+      )}
       <SearchBar value={query} onChange={setQuery} />
       <p className="muted result-count">
         {results.length} {results.length === 1 ? "peptide" : "peptides"}

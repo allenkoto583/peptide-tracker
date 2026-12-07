@@ -5,6 +5,7 @@ import FeelCard from "../components/FeelCard.jsx";
 import LadderStatus from "../components/LadderStatus.jsx";
 import BodyCard from "../components/BodyCard.jsx";
 import RecoveryCard from "../components/RecoveryCard.jsx";
+import EnergyCard from "../components/EnergyCard.jsx";
 import { peptides } from "../data/peptides.js";
 
 // Progress answers "is my protocol working?" from what's been logged:
@@ -17,6 +18,9 @@ export default function ProgressScreen({
   series,
   body,
   wearable,
+  foodlog,
+  onUseCalorieTarget,
+  onGoToFood,
   checkins,
   symptoms,
   settings,
@@ -61,6 +65,15 @@ export default function ProgressScreen({
         onFocus={onFocus}
         plateau={plateau}
         settings={settings}
+      />
+
+      <EnergyCard
+        foodlog={foodlog}
+        series={series}
+        focusItem={focusItem}
+        settings={settings}
+        onUseTarget={onUseCalorieTarget}
+        onGoToFood={onGoToFood}
       />
 
       {withPk.map(({ item, pk }) => (

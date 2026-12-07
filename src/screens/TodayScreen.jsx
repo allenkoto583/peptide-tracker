@@ -94,6 +94,9 @@ export default function TodayScreen({
   onCheckIn,
   lastNight,
   onOpenProgress,
+  foodToday,
+  calorieTarget,
+  onLogFood,
 }) {
   const banner = (
     <BacWaterBanner bacWater={bacWater} setBacWater={setBacWater} onToast={onToast} />
@@ -107,6 +110,9 @@ export default function TodayScreen({
       checkinToday={checkinToday}
       onLogWeight={onLogWeight}
       onCheckIn={onCheckIn}
+      foodToday={foodToday}
+      calorieTarget={calorieTarget}
+      onLogFood={onLogFood}
     />
     </>
   ) : null;

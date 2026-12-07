@@ -2,7 +2,19 @@ import { CHECKIN_FIELDS } from "../lib/outcomes.js";
 
 // Today's two quick logs, weight and the check-in, as one grouped card:
 // what's done shows its value; what isn't shows one button.
-export default function DailyLogCard({ lastWeight, todaysWeight, checkinToday, onLogWeight, onCheckIn }) {
+export default function DailyLogCard({
+  lastWeight,
+  todaysWeight,
+  checkinToday,
+  onLogWeight,
+  onCheckIn,
+  foodToday,
+  calorieTarget,
+  onLogFood,
+}) {
+  const foodText = foodToday
+    ? `${foodToday.kcal.toLocaleString()}${calorieTarget ? ` of ${Number(calorieTarget).toLocaleString()}` : ""} kcal · ${Math.round(foodToday.p)} g protein`
+    : "Nothing logged yet";
   const weightText = todaysWeight
     ? `${todaysWeight.lb.toFixed(1)} lb today`
     : lastWeight
@@ -36,6 +48,17 @@ export default function DailyLogCard({ lastWeight, todaysWeight, checkinToday, o
             {todaysWeight ? "Add" : "Log weight"}
           </button>
         </div>
+        {onLogFood && (
+          <div className="group-row">
+            <span className="group-text">
+              <span className="group-title">Food</span>
+              <span className="muted group-sub num">{foodText}</span>
+            </span>
+            <button className={foodToday ? "link-button" : "primary-button"} onClick={onLogFood} aria-label="Log food">
+              {foodToday ? "Add" : "Log food"}
+            </button>
+          </div>
+        )}
         <div className="group-row">
           <span className="group-text">
             <span className="group-title">

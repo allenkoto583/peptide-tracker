@@ -9,6 +9,11 @@ export const DEFAULT_SETTINGS = {
   plateauPctPerWeek: 0.25,
   // …over at least this many weeks at a stable dose.
   plateauWeeks: 3,
+  // Nutrition (Phase 3). All optional; blank means "not set".
+  calorieTarget: null, // kcal a day
+  proteinTarget: null, // g a day
+  goalPctPerWeek: null, // % of body weight a week; negative = loss
+  usdaKey: "", // personal api.data.gov key; blank uses the shared DEMO_KEY
 };
 
 export function withDefaults(settings) {

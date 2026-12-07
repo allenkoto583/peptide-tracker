@@ -3,12 +3,13 @@ import { useLocalStorageState } from "./hooks/useLocalStorageState.js";
 import { peptides } from "./data/peptides.js";
 import { todayISO } from "./lib/doseCalc.js";
 import TodayScreen from "./screens/TodayScreen.jsx";
-import LibraryScreen from "./screens/LibraryScreen.jsx";
 import StackScreen from "./screens/StackScreen.jsx";
 import SitesScreen from "./screens/SitesScreen.jsx";
 import Icon from "./components/Icon.jsx";
 import SettingsSheet from "./components/SettingsSheet.jsx";
 import ProgressScreen from "./screens/ProgressScreen.jsx";
+import FoodScreen from "./screens/FoodScreen.jsx";
+import { totals } from "./lib/nutrition.js";
 import WeightSheet from "./components/WeightSheet.jsx";
 import CheckInSheet from "./components/CheckInSheet.jsx";
 import { LadderSheet, PhasesSheet } from "./components/HistorySheets.jsx";
@@ -23,7 +24,9 @@ import { addDays } from "./lib/dates.js";
 const TABS = [
   { id: "today",   label: "Today",    title: "Today",     icon: "today" },
   { id: "progress", label: "Progress", title: "Progress", icon: "progress" },
-  { id: "library", label: "Library",  title: "Library",   icon: "library" },
+  // Food took the Library's place in the tab bar (five is the most iOS
+  // shows); the Library opens from My Stack.
+  { id: "food",    label: "Food",     title: "Food",      icon: "food" },
   { id: "stack",   label: "My Stack", title: "My Stack",  icon: "stack" },
   { id: "sites",   label: "Sites",    title: "Sites",     icon: "sites" },
 ];
@@ -71,6 +74,12 @@ export default function App() {
   const [body, setBody] = useLocalStorageState("body", []);
   const [wearable, setWearable] = useLocalStorageState("wearable", {});
   const [connection, setConnection] = useLocalStorageState("connection", { url: "", key: "", cursor: 0, lastSync: null });
+
+  // Nutrition (Phase 3): the food log by date, your foods and recipes, and
+  // recently used foods (kept whole so online results work offline later).
+  const [foodlog, setFoodlog] = useLocalStorageState("foodlog", {});
+  const [myFoods, setMyFoods] = useLocalStorageState("myfoods", []);
+  const [recentFoods, setRecentFoods] = useLocalStorageState("recentfoods", []);
 
   // Which bottom sheet is open: { kind: "weight" | "checkin" | "symptom" |
   // "phases" | "ladder", itemId? }. One at a time.
@@ -438,6 +447,9 @@ export default function App() {
           todaysWeight={allWeights.filter((w) => w.date === todayStr).at(-1) ?? null}
           lastNight={lastNight}
           onOpenProgress={() => setTab("progress")}
+          foodToday={foodlog[todayStr]?.entries?.length ? totals(foodlog[todayStr].entries) : null}
+          calorieTarget={settings.calorieTarget}
+          onLogFood={() => setTab("food")}
           checkinToday={checkins[todayStr] ?? null}
           onLogWeight={() => setSheet({ kind: "weight" })}
           onCheckIn={() => setSheet({ kind: "checkin" })}
@@ -452,6 +464,12 @@ export default function App() {
           series={series}
           body={body}
           wearable={wearable}
+          foodlog={foodlog}
+          onUseCalorieTarget={(kcal) => {
+            setSettings((prev) => ({ ...prev, calorieTarget: kcal }));
+            showToast(`Calorie target set to ${kcal.toLocaleString()} kcal`);
+          }}
+          onGoToFood={() => setTab("food")}
           checkins={checkins}
           symptoms={symptoms}
           settings={settings}
@@ -496,7 +514,20 @@ export default function App() {
           onCancelLog={cancelLog}
         />
       );
-    return <LibraryScreen />;
+    if (tab === "food")
+      return (
+        <FoodScreen
+          foodlog={foodlog}
+          setFoodlog={setFoodlog}
+          myFoods={myFoods}
+          setMyFoods={setMyFoods}
+          recentFoods={recentFoods}
+          setRecentFoods={setRecentFoods}
+          settings={settings}
+          onToast={showToast}
+        />
+      );
+    return null;
   }
 
   return (

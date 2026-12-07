@@ -3,6 +3,8 @@ import { peptides } from "../data/peptides.js";
 import AddToStackForm from "../components/AddToStackForm.jsx";
 import StackItemCard from "../components/StackItemCard.jsx";
 import BacWaterCard from "../components/BacWaterCard.jsx";
+import LibraryScreen from "./LibraryScreen.jsx";
+import Icon from "../components/Icon.jsx";
 
 // The My Stack screen renders the saved stack and the bacteriostatic water
 // tracker. The stack itself lives in App.jsx (Today can write it too, so one
@@ -22,6 +24,8 @@ export default function StackScreen({
   onOpenLadder,
 }) {
   const [adding, setAdding] = useState(false);
+  // The library used to be its own tab; it now opens from here.
+  const [browsing, setBrowsing] = useState(false);
 
   function handleAdd(item) {
     onAdd(item);
@@ -38,6 +42,10 @@ export default function StackScreen({
         onCancel={() => setAdding(false)}
       />
     );
+  }
+
+  if (browsing) {
+    return <LibraryScreen onExit={() => setBrowsing(false)} />;
   }
 
   return (
@@ -79,6 +87,14 @@ export default function StackScreen({
           ))}
         </div>
       )}
+      <button className="card library-entry" onClick={() => setBrowsing(true)}>
+        <Icon name="library" />
+        <span className="library-entry-text">
+          <span className="library-entry-title">Peptide library</span>
+          <span className="muted library-entry-sub">{peptides.length} researched entries with sources</span>
+        </span>
+        <Icon name="chevronRight" size={20} />
+      </button>
     </div>
   );
 }
