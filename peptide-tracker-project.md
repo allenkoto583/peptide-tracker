@@ -119,6 +119,10 @@ _Last updated: September 16, 2026 (added ARA-290 to the library)_
 
 - [x] **Library — ARA-290 (cibinetide).** 17th entry. Dose range 1–4 mg per injection (the Phase 2 trials used 4 mg SC daily; 8 mg was the studied ceiling), default cycle 28 on / 28 off (28 days on = the trial course length; no break length has been studied, so the off period is a placeholder). Vial 10 mg + 2 mL default. Five PubMed citations verified via the NCBI E-utilities API (Dahan 2013, Culver 2017, Brines 2015, Heij 2012, Brines 2008 PNAS) plus the NCT02039687 trial record. Verified in the browser: alias search ("cibinetide"), detail view, and add-to-stack pre-fill (1 mg → 20 units on a U-100).
 
+### Round 4 (December 2026): health-hub expansion, in progress
+
+Work on branch `feature/health-hub` (not yet merged to `main`): research for nutrition, WHOOP, Withings and an AI coach; Phase 0 (backup/restore); and three design rounds (soft rounded look, accessibility fixes, brighter navy palette, Today summary). The current plan, decisions and next steps live in **`docs/ROADMAP.md`**; start there.
+
 ## Status: SHIPPED
 
 All six core features plus dose logging and in-place editing are built, and the app is live and installed on the iPhone. Data is stored locally per-device (localStorage) — no cloud, no accounts. Each user (e.g. a friend who installs from the same URL) gets their own private local data; installs never share or overwrite each other. Trade-off: no cross-device sync, and clearing Safari storage / deleting the app loses that device's data.
