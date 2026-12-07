@@ -6,6 +6,7 @@
 
 const PREFIX = "peptide:";
 const APP_ID = "peptide-tracker";
+const CONNECTION_KEY = "peptide:connection";
 export const BACKUP_VERSION = 1;
 
 export function collectBackup() {
@@ -17,6 +18,10 @@ export function collectBackup() {
       data[key] = JSON.parse(localStorage.getItem(key));
     } catch {
       data[key] = localStorage.getItem(key); // keep raw text if not JSON
+    }
+    // The Worker key stays on this phone; a backup file may travel.
+    if (key === CONNECTION_KEY && data[key] && typeof data[key] === "object") {
+      data[key] = { ...data[key], key: "" };
     }
   }
   return {
@@ -96,6 +101,17 @@ export function validateBackup(parsed) {
 // Replace this device's data with the backup's. Keys the backup doesn't
 // have are removed, so the result matches the backup exactly.
 export function restoreBackup(parsed) {
+  // Keep this phone's Worker key: backups never carry it.
+  let localKey = "";
+  try {
+    localKey = JSON.parse(localStorage.getItem(CONNECTION_KEY))?.key ?? "";
+  } catch {
+    localKey = "";
+  }
+  const conn = parsed.data[CONNECTION_KEY];
+  if (localKey && conn && typeof conn === "object" && !conn.key) {
+    parsed = { ...parsed, data: { ...parsed.data, [CONNECTION_KEY]: { ...conn, key: localKey } } };
+  }
   const incoming = Object.keys(parsed.data).filter((k) => k.startsWith(PREFIX));
   const existing = [];
   for (let i = 0; i < localStorage.length; i++) {

@@ -1,0 +1,15 @@
+{
+  "name": "peptides-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "check": "wrangler deploy --dry-run --outdir .wrangler/dry-run",
+    "db:init": "wrangler d1 execute peptides --remote --file=schema.sql",
+    "keys": "node scripts/make-keys.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

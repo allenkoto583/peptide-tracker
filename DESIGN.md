@@ -57,6 +57,11 @@ Rules:
 - **Segmented control** (`.segmented`): pill track on `--surface-2`; the chosen segment is a solid mint pill with ink text.
 - **Switch** (`.switch`): an iOS-style toggle drawn on a real checkbox with `role="switch"`.
 - **Quiet delete**: list rows end with a trash icon button (44pt, `--faint`), always undoable from the toast.
+- **Stat grid** (Recovery card): 2×2 tiles on `--surface-2`, label in 0.78rem bold muted, value in 1.55rem display weight, a "30-day" baseline line underneath; "above / below" only when 10%+ off, in `--ok` (better) or `--warn` (worse).
+- **Chart footer**: legend on the left, a small segmented range control on the right (it drops under the legend on narrow screens, still right-aligned).
+- **Last night** (Today): one card, four values in a row (display font, 1.2rem); recovery takes its WHOOP band colour (≥67 ok, 34–66 warn, <34 bad). The whole card is one button to Progress.
+- **Settings → Withings and WHOOP**: service rows in a grouped list on `--surface-2` (name, one status line, one action). A login link appears as "Open Withings" in place of Connect. File import previews in the same confirm box as restore.
+- **Card note**: a one- or two-line caveat at the foot of a card in 0.85rem `--faint` (e.g. "Scale body fat is an estimate…").
 - **Body map:** a softly filled silhouette; sites are filled status bubbles showing days since use, real buttons (`role="button"`, keyboard operable, named "Upper left, last used 9 days ago, clear"). A dashed mint ring marks the most rested site. In log mode a tap opens a bottom confirm panel ("Log here" / "Pick another") with a warning when the site is under 5 days of rest.
 
 ## Motion

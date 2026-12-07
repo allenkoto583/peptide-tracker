@@ -2,7 +2,7 @@
 
 The plan for growing the personal peptide tracker into one app that combines peptides, nutrition, body composition (Withings scale), recovery (WHOOP) and an AI coach. This file is the single place to see what's done, what's next, and what was decided. Update it at the end of every phase.
 
-_Last updated: December 6, 2026_
+_Last updated: December 6, 2026 (Phase 2 built overnight)_
 
 ## Where things stand
 
@@ -44,12 +44,23 @@ No backend needed. Answers "is retatrutide working?" from data typed in by hand.
 
 Known limits: the seeded first dose step assumes the current dose since the first logged dose; if the dose changed before, fix it in Dose history (that also fixes the level curve and per-step rates).
 
-### Phase 2: Backend + Withings + WHOOP
+### Phase 2: Backend + Withings + WHOOP (built Dec 6, 2026; owner to review; the server isn't deployed yet)
 
-- One Cloudflare Worker (free tier) with D1 for the OAuth logins and token storage. GitHub Pages can't hold secrets, so every API key lives in Worker secrets.
-- Withings first (simpler login): OAuth, notifications, backfill → body measurements.
-- WHOOP second: OAuth, webhooks, scheduled token refresh → recovery, HRV, sleep, strain, workouts.
-- A Sync button in the app.
+The backend is written and tested but **not deployed**: that needs a Cloudflare account and Withings / WHOOP developer apps in the owner's name. `worker/README.md` is the step-by-step (about 30 minutes). Until then, the **file import** gives the same screens from each service's data export.
+
+- [x] **Cloudflare Worker + D1** (`worker/`): OAuth connect and callback for Withings and WHOOP; tokens AES-GCM encrypted with a `TOKEN_KEY` secret; a short lock so the single-use refresh tokens are never spent twice; a 30-minute cron; `/api/sync?since=` returns only what changed. The app talks to it with a private key (`APP_KEY`) the owner pastes into Settings; the key is never built into the app and never put in backup files. CORS only for `APP_ORIGIN`.
+- [x] **Withings**: getmeas with `lastupdate` + paging (whole history on first connect); Notify subscription to a secret callback URL, with the cron as the safety net (missed notifications aren't resent). Readings the scale couldn't assign to you (`attrib` 1) and goals are skipped.
+- [x] **WHOOP**: v2 cycles, sleep and recovery (180 days on first connect, then the last 3 days each run, because scores get revised); signed webhooks (HMAC-SHA256 checked, `trace_id` de-duplicated, 10-minute replay window). Workouts and body measurements aren't pulled yet.
+- [x] **One data shape for both routes**: `src/lib/wearables.js` converts API payloads *and* export files (Withings `weight.csv`, WHOOP `physiological_cycles.csv`), so the Worker and the app produce identical records. Weigh-ins are keyed by the minute, so a file import and a later API sync never double up. A WHOOP day is named by the date you wake into.
+- [x] **App: Settings → Withings and WHOOP**: Worker address + key with Check, Connect / Disconnect per service, Sync now, and a quiet download of new data whenever the app is opened (at most every 15 minutes). **Import a file** with a preview (count, date range, unit check when the file doesn't say lb or kg).
+- [x] **Weight trend uses scale weigh-ins too**; they're tagged "Withings" in the list and can be deleted (with Undo).
+- [x] **Progress → Body composition**: body fat %, fat mass, lean mass as trends, and "since <date>: fat −9 lb, lean −3.5 lb, about 72% of the loss was fat" (after 3 weeks of readings). A note says scale body fat is a same-scale, weeks-long trend.
+- [x] **Progress → Recovery and sleep**: last night vs your 30-day normal (HRV, resting HR, recovery, sleep), a chart with the focus compound's dose days marked, and "HRV the day after a Retatrutide dose averages 44 ms, against 52 ms later in the week (13 doses)" once there are 4+ doses.
+- [x] **Today → Last night**: recovery (status-coloured), HRV, resting HR and sleep in one row; tap opens Progress.
+- [x] Tests: 60 total (`npm test`), including the Worker end to end against a fake Withings/WHOOP (connect, refresh, paging, webhooks, sync cursor).
+- [ ] **Owner**: create the accounts and deploy (`worker/README.md`), then connect in Settings.
+
+Known limits: a weigh-in deleted on the Withings side isn't deleted in the app; WHOOP history older than 180 days comes only from the file import.
 
 ### Phase 3: Nutrition
 
@@ -87,6 +98,8 @@ Known limits: the seeded first dose step assumes the current dose since the firs
 - **Design inspiration**: MyFitnessPal (soft, rounded, friendly) and Pep AI (status summary above the dose list). Use as inspiration, never copy.
 - **Phone app first**: skip website-only design rules (state in the URL, SEO, hover-only controls, desktop layouts).
 - **Git**: no pull request yet. Pushing branches is fine when asked; merging into `main` deploys to the phone, so only on request.
+- **Storage**: stay on localStorage (not IndexedDB) for now. A year of food logs is about 650 KB, well inside the limit, and a storage move is risky. Revisit if the backup file passes ~2 MB.
+- **Wearable data**: `peptide:body` (Withings weigh-ins), `peptide:wearable` (WHOOP days by date), `peptide:connection` (Worker address, key, sync cursor; the key is stripped from backups).
 - **Impeccable**: design hook on; `buildPath` is `code`; DESIGN.md is intentionally **not** compacted (keep the rules readable).
 
 ## Open questions

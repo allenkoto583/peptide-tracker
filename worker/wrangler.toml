@@ -1,0 +1,28 @@
+# Cloudflare Worker config for the Peptides backend. See worker/README.md.
+name = "peptides"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+# Pull new Withings / WHOOP data every 30 minutes (webhooks cover the rest).
+[triggers]
+crons = ["*/30 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "peptides"
+database_id = "PASTE-THE-ID-FROM-wrangler-d1-create-HERE"
+
+# Not secret. Fill these in (README step 4).
+[vars]
+# Where the app runs, for the browser's cross-site check (comma-separate several).
+APP_ORIGIN = "https://YOUR-GITHUB-NAME.github.io, http://localhost:5173"
+# This Worker's own address, used for the login redirect URLs.
+WORKER_URL = "https://peptides.YOUR-SUBDOMAIN.workers.dev"
+
+# Secrets are NOT written here. Add each one with `npx wrangler secret put NAME`:
+#   APP_KEY                the private key the app sends (you paste it into Settings)
+#   TOKEN_KEY              32 random bytes, base64; encrypts the stored logins
+#   WEBHOOK_SECRET         random text in the Withings notification URL
+#   WITHINGS_CLIENT_ID / WITHINGS_CLIENT_SECRET
+#   WHOOP_CLIENT_ID / WHOOP_CLIENT_SECRET
+#   ANTHROPIC_API_KEY      (Phase 4, optional) for the AI coach

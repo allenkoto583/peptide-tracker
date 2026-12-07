@@ -3130,3 +3130,197 @@ textarea.form-input {
 .feel-sx.sev-1 { background: var(--muted); width: 9px; height: 9px; }
 .feel-sx.sev-2 { background: var(--warn); }
 .feel-sx.sev-3 { background: var(--bad); width: 15px; height: 15px; }
+
+/* ===== Phase 2: wearables ================================================== */
+
+.nowrap {
+  white-space: nowrap;
+}
+
+/* ----- Settings: Worker + providers + import ----- */
+.worker-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.provider-list {
+  list-style: none;
+  margin: 0 0 12px;
+  background: var(--surface-2);
+  box-shadow: none;
+}
+
+.provider-list .group-row {
+  min-height: 68px;
+}
+
+.provider-list .group-sub {
+  white-space: normal;
+}
+
+.provider-list .primary-button,
+.provider-list .link-button {
+  flex-shrink: 0;
+  text-decoration: none;
+}
+
+.text-button.inline {
+  min-height: 0;
+  padding: 0;
+  font-size: inherit;
+}
+
+.import-unit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 12px;
+}
+
+.import-unit p {
+  margin: 0;
+}
+
+/* ----- Progress: shared bits ----- */
+.head-meta {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.chart-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.segmented-small {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.segmented-small .segmented-btn {
+  flex: 0 0 auto;
+  min-height: 32px;
+  min-width: 44px;
+  padding: 4px 10px;
+}
+
+.card-note {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.card-note.muted {
+  color: var(--faint);
+}
+
+/* ----- Body composition ----- */
+.body-split {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+/* ----- Recovery and sleep ----- */
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0;
+}
+
+.stat {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  min-width: 0;
+}
+
+.stat dt {
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.stat dd {
+  margin: 0;
+}
+
+.stat-value {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.stat-unit {
+  margin-left: 4px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.stat-sub {
+  font-size: 0.76rem;
+}
+
+.stat-flag.is-good {
+  color: var(--ok);
+}
+
+.stat-flag.is-low {
+  color: var(--warn);
+}
+
+/* ----- Today: last night ----- */
+.last-night {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  padding: 16px 14px;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.last-night-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.last-night-value {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 900;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.last-night.is-high .last-night-item:first-child .last-night-value {
+  color: var(--ok);
+}
+
+.last-night.is-mid .last-night-item:first-child .last-night-value {
+  color: var(--warn);
+}
+
+.last-night.is-low .last-night-item:first-child .last-night-value {
+  color: var(--bad);
+}
+
+.last-night-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.entry-tag {
+  color: var(--faint);
+}

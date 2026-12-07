@@ -3,6 +3,8 @@ import WorkingCard from "../components/WorkingCard.jsx";
 import LevelCard from "../components/LevelCard.jsx";
 import FeelCard from "../components/FeelCard.jsx";
 import LadderStatus from "../components/LadderStatus.jsx";
+import BodyCard from "../components/BodyCard.jsx";
+import RecoveryCard from "../components/RecoveryCard.jsx";
 import { peptides } from "../data/peptides.js";
 
 // Progress answers "is my protocol working?" from what's been logged:
@@ -13,6 +15,8 @@ export default function ProgressScreen({
   doses,
   weights,
   series,
+  body,
+  wearable,
   checkins,
   symptoms,
   settings,
@@ -48,6 +52,8 @@ export default function ProgressScreen({
         onDelete={onDeleteWeight}
       />
 
+      <BodyCard body={body} />
+
       <WorkingCard
         series={series}
         focusItem={focusItem}
@@ -60,6 +66,8 @@ export default function ProgressScreen({
       {withPk.map(({ item, pk }) => (
         <LevelCard key={item.id} item={item} pk={pk} doses={doses} />
       ))}
+
+      <RecoveryCard days={wearable} focusItem={focusItem} doses={doses} />
 
       <FeelCard
         checkins={checkins}

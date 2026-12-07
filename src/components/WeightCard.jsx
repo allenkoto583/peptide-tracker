@@ -27,7 +27,7 @@ function signed(n, digits = 1) {
 // strong trend line, with the focus compound's dose changes marked.
 export default function WeightCard({ series, weights, focusItem, onLog, onDelete }) {
   const [range, setRange] = useState("3m");
-  const [showAll, setShowAll] = useState(false);
+  const [shownCount, setShownCount] = useState(4);
   const today = todayISO();
 
   const last = series.at(-1);
@@ -70,7 +70,7 @@ export default function WeightCard({ series, weights, focusItem, onLog, onDelete
 
   const change30 = month ? month.to - month.from : null;
   const recent = [...weights].sort((a, b) => (a.at < b.at ? 1 : -1));
-  const list = showAll ? recent : recent.slice(0, 4);
+  const list = recent.slice(0, shownCount);
 
   return (
     <section className="card progress-card" aria-labelledby="weight-title">
@@ -156,7 +156,10 @@ export default function WeightCard({ series, weights, focusItem, onLog, onDelete
           <li key={w.id} className="entry-row">
             <span className="entry-main">
               <span className="num entry-value">{fmtLb(w.lb)} lb</span>
-              <span className="muted">{fmtShort(w.date)}</span>
+              <span className="muted">
+                {fmtShort(w.date)}
+                {w.source === "withings" && <span className="entry-tag"> · Withings</span>}
+              </span>
             </span>
             <button
               className="icon-btn"
@@ -169,8 +172,11 @@ export default function WeightCard({ series, weights, focusItem, onLog, onDelete
         ))}
       </ul>
       {recent.length > 4 && (
-        <button className="text-button" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll}>
-          {showAll ? "Show fewer" : `Show all ${recent.length}`}
+        <button
+          className="text-button"
+          onClick={() => setShownCount((n) => (n >= recent.length ? 4 : n + 20))}
+        >
+          {shownCount >= recent.length ? "Show fewer" : `Show ${Math.min(20, recent.length - shownCount)} more`}
         </button>
       )}
     </section>

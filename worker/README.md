@@ -1,0 +1,138 @@
+# Peptides Worker (the app's private backend)
+
+The phone app can't hold a Withings or WHOOP login by itself: those services
+only talk to a server. This folder is that server, a small **Cloudflare
+Worker** with a **D1** database, both on Cloudflare's free plan.
+
+What it does:
+
+- Keeps your Withings and WHOOP logins, encrypted.
+- Hears from them when there's new data (webhooks), and checks every 30 minutes anyway.
+- Turns their data into the app's own records. The app fetches them when you tap **Sync**.
+- (Phase 4, optional) Holds the Claude API key for the coach, so the key never ships inside the app.
+
+Nothing here runs until you set it up. That needs accounts in your own name, so
+it's yours to do. It takes about 30 minutes once.
+
+## What you need
+
+- A Cloudflare account (free): <https://dash.cloudflare.com/sign-up>
+- A Withings developer app: <https://developer.withings.com/dashboard/> (free, "Public API")
+- A WHOOP developer app: <https://developer-dashboard.whoop.com/> (free; needs a WHOOP membership)
+
+You can do Withings only, WHOOP only, or both.
+
+## Setup, step by step
+
+Run these in PowerShell from the project folder.
+
+1. **Install the tools** (once):
+
+   ```powershell
+   cd worker; npm install
+   ```
+
+2. **Log in to Cloudflare.** This opens your browser:
+
+   ```powershell
+   npx wrangler login
+   ```
+
+3. **Make the database**, then copy the `database_id` it prints into
+   `wrangler.toml` (the line that says `PASTE-THE-ID...`):
+
+   ```powershell
+   npx wrangler d1 create peptides
+   npm run db:init
+   ```
+
+4. **Fill in the two addresses** in `wrangler.toml` under `[vars]`:
+   - `APP_ORIGIN`: where the app runs, e.g. `https://yourname.github.io` (keep `http://localhost:5173` for testing).
+   - `WORKER_URL`: the Worker's address. Run `npm run deploy` once now; it prints it
+     (something like `https://peptides.yourname.workers.dev`). Paste it in.
+
+5. **Make your private keys** and store them as secrets:
+
+   ```powershell
+   npm run keys
+   ```
+
+   It prints three random values. For each one, run the line below and paste
+   the value when asked:
+
+   ```powershell
+   npx wrangler secret put APP_KEY
+   ```
+   ```powershell
+   npx wrangler secret put TOKEN_KEY
+   ```
+   ```powershell
+   npx wrangler secret put WEBHOOK_SECRET
+   ```
+
+   Keep **APP_KEY** somewhere safe (a password manager). It's what lets the app
+   (and only the app) read your data.
+
+6. **Withings developer app.** Create an app in the Withings dashboard:
+   - Callback URL: `WORKER_URL/oauth/withings/callback`
+     (e.g. `https://peptides.yourname.workers.dev/oauth/withings/callback`)
+   - Then store its keys:
+
+   ```powershell
+   npx wrangler secret put WITHINGS_CLIENT_ID
+   ```
+   ```powershell
+   npx wrangler secret put WITHINGS_CLIENT_SECRET
+   ```
+
+7. **WHOOP developer app.** Create an app in the WHOOP dashboard:
+   - Redirect URL: `WORKER_URL/oauth/whoop/callback`
+   - Scopes: offline, read:recovery, read:cycles, read:sleep, read:workout, read:profile, read:body_measurement
+   - Webhook URL (v2): `WORKER_URL/webhook/whoop`
+   - Then store its keys:
+
+   ```powershell
+   npx wrangler secret put WHOOP_CLIENT_ID
+   ```
+   ```powershell
+   npx wrangler secret put WHOOP_CLIENT_SECRET
+   ```
+
+8. **Deploy:**
+
+   ```powershell
+   npm run deploy
+   ```
+
+9. **In the app:** Settings → Connections. Paste the Worker address and your
+   APP_KEY, tap **Check**, then **Connect** next to Withings and WHOOP. Each
+   opens the service's login page; approve it, close the tab, come back and
+   tap **Sync**.
+
+## Good to know
+
+- **Body fat from a scale** is an estimate that swings a lot day to day. The
+  app shows it as a trend and only means anything compared with itself, on
+  the same scale, over weeks.
+- **First sync** pulls your whole Withings history and the last 180 days of
+  WHOOP. Older WHOOP history: use the app's file import (WHOOP app → Data export
+  → `physiological_cycles.csv`).
+- **Missed notifications** aren't resent by Withings, so the 30-minute check
+  catches anything missed.
+- **Deleted readings** on Withings aren't removed from the app automatically;
+  delete them in the app too.
+- **Costs:** the free plan covers this many times over (one person, a few
+  hundred requests a day).
+- **Disconnect:** Settings → Connections → Disconnect forgets the login on the
+  Worker. You can also remove the app's access on the Withings / WHOOP side.
+
+## For developers
+
+- `src/index.js`: routes, token refresh, pulling. `src/providers.js`: the two APIs.
+  `src/store.js`: D1 access (plus an in-memory copy for tests). `src/crypto.js`: AES-GCM, HMAC.
+- Data conversion is shared with the app: `../src/lib/wearables.js`.
+- Tests run with the app's: `npm test` in the project root.
+- `npm run check` bundles without deploying.
+- Local testing: put the secrets in `worker/.dev.vars` (ignored by git), run
+  `npx wrangler d1 execute peptides --local --file=schema.sql`, then `npm run dev`
+  (serves on http://localhost:8787).

@@ -25,6 +25,8 @@ A React 18 + Vite PWA, installed on the owner's iPhone from GitHub Pages. All da
 - `src/components/`: cards, forms, `Sheet.jsx` (shared bottom sheet), Settings, weight / check-in / history sheets, Progress cards, `LineChart.jsx`, `TodaySummary.jsx`, `Icon.jsx`.
 - `src/lib/`: pure logic: `doseCalc.js` (units to draw, dates), `scheduleCalc.js` (cycles, rest, due today), `sites.js` (default sites, most rested), `format.js` (date labels), `backup.js`, `dates.js`, `trend.js` (trend weight, rates, plateau), `protocol.js` (dose history, ladder checks), `pk.js` (level model), `outcomes.js` (symptom / check-in vocabulary), `settings.js`, `migrations.js` (schema versions). Tests sit next to them (`*.test.js`).
 - `src/data/peptides.js`: the library (17 entries, with sources).
+- `src/lib/wearables.js`: Withings / WHOOP data (API payloads and export files) → app records; shared with the Worker. `src/lib/sync.js`: talks to the Worker.
+- `worker/`: the Cloudflare Worker backend (OAuth, tokens, webhooks, sync). Not deployed until the owner sets it up: `worker/README.md`.
 - `src/hooks/useLocalStorageState.js`: state that saves to localStorage.
 - Styles: one file, `src/index.css`; tokens at the top.
 
@@ -33,7 +35,8 @@ A React 18 + Vite PWA, installed on the owner's iPhone from GitHub Pages. All da
 - `npm run dev`: local preview at http://localhost:5173.
 - `npm run build`: production build (run before committing UI work).
 - `npm run preview`: serve the build, to check the service worker / offline.
-- `npm test`: the math tests (vitest).
+- `npm test`: the math tests and the Worker tests (vitest).
+- `cd worker; npm run check`: bundle the Worker without deploying.
 
 ## Environment notes
 

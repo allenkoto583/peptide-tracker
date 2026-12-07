@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import Sheet from "./Sheet.jsx";
 import { exportBackup, restoreBackup, validateBackup } from "../lib/backup.js";
 import { DEFAULT_SETTINGS } from "../lib/settings.js";
+import HealthDataSettings from "./HealthDataSettings.jsx";
 
 // App-level settings: goals that the Progress screen checks against, the
 // personal-mode switch for the dose ladder, and backup / restore (everything
@@ -56,7 +57,16 @@ function NumberSetting({ id, label, hint, value, min, max, step, suffix, onCommi
   );
 }
 
-export default function SettingsSheet({ onClose, settings, setSettings }) {
+export default function SettingsSheet({
+  onClose,
+  settings,
+  setSettings,
+  connection,
+  setConnection,
+  onSync,
+  onImport,
+  healthCounts,
+}) {
   const fileRef = useRef(null);
   const [message, setMessage] = useState(null); // { kind, text }
   const [pending, setPending] = useState(null); // parsed backup awaiting confirm
@@ -184,6 +194,14 @@ export default function SettingsSheet({ onClose, settings, setSettings }) {
           />
         </label>
       </section>
+
+      <HealthDataSettings
+        connection={connection}
+        setConnection={setConnection}
+        onSync={onSync}
+        onImport={onImport}
+        counts={healthCounts}
+      />
 
       <section className="sheet-group">
         <h3>Backup</h3>

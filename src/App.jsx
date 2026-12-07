@@ -16,6 +16,9 @@ import { trendSeries, plateauCheck } from "./lib/trend.js";
 import { currentPhase, evaluateLadder, phasesAfterDoseChange } from "./lib/protocol.js";
 import { withDefaults } from "./lib/settings.js";
 import { symptomLabel } from "./lib/outcomes.js";
+import { combinedWeights, mergeBody, mergeDays } from "./lib/wearables.js";
+import { fetchChanges, isConfigured, syncAll } from "./lib/sync.js";
+import { addDays } from "./lib/dates.js";
 
 const TABS = [
   { id: "today",   label: "Today",    title: "Today",     icon: "today" },
@@ -63,12 +66,21 @@ export default function App() {
   const [rawSettings, setSettings] = useLocalStorageState("settings", {});
   const settings = withDefaults(rawSettings);
 
+  // Wearables (Phase 2): Withings weigh-ins with body composition, WHOOP days
+  // keyed by date, and the owner's Worker connection (address, key, cursor).
+  const [body, setBody] = useLocalStorageState("body", []);
+  const [wearable, setWearable] = useLocalStorageState("wearable", {});
+  const [connection, setConnection] = useLocalStorageState("connection", { url: "", key: "", cursor: 0, lastSync: null });
+
   // Which bottom sheet is open: { kind: "weight" | "checkin" | "symptom" |
   // "phases" | "ladder", itemId? }. One at a time.
   const [sheet, setSheet] = useState(null);
 
-  const series = useMemo(() => trendSeries(weights), [weights]);
+  // Scale weigh-ins join hand-entered ones in the weight trend.
+  const allWeights = useMemo(() => combinedWeights(weights, body), [weights, body]);
+  const series = useMemo(() => trendSeries(allWeights), [allWeights]);
   const todayStr = todayISO();
+  const lastNight = wearable[todayStr] ?? wearable[addDays(todayStr, -1)] ?? null;
 
   // The compound whose dose steps Progress measures the trend against:
   // the owner's pick, else the first one with a level model (the GLP-1s),
@@ -216,6 +228,15 @@ export default function App() {
     showToast(`Weigh-in saved · ${entry.lb.toFixed(1)} lb`);
   }
   function deleteWeight(entry) {
+    if (entry.source === "withings") {
+      const rec = body.find((r) => r.id === entry.id);
+      if (!rec) return;
+      setBody((prev) => prev.filter((r) => r.id !== entry.id));
+      showToast(`Deleted ${entry.lb.toFixed(1)} lb scale weigh-in`, () =>
+        setBody((prev) => (prev.some((r) => r.id === rec.id) ? prev : mergeBody(prev, [rec]).list))
+      );
+      return;
+    }
     setWeights((prev) => prev.filter((w) => w.id !== entry.id));
     showToast(`Deleted ${entry.lb.toFixed(1)} lb weigh-in`, () =>
       setWeights((prev) => (prev.some((w) => w.id === entry.id) ? prev : [...prev, entry]))
@@ -237,6 +258,74 @@ export default function App() {
       setSymptoms((prev) => (prev.some((s) => s.id === entry.id) ? prev : [...prev, entry]))
     );
   }
+  // ----- Wearables ----------------------------------------------------------
+
+  // Merge incoming records; returns plain-language counts.
+  function applyWearables({ body: inBody = [], days: inDays = [] }) {
+    let bodyAdded = 0;
+    let daysAdded = 0;
+    if (inBody.length) {
+      const r = mergeBody(body, inBody);
+      bodyAdded = r.added;
+      setBody(r.list);
+    }
+    if (inDays.length) {
+      const r = mergeDays(wearable, inDays);
+      daysAdded = r.added;
+      setWearable(r.days);
+    }
+    const parts = [];
+    if (inBody.length) parts.push(`${bodyAdded} new weigh-in${bodyAdded === 1 ? "" : "s"}`);
+    if (inDays.length) parts.push(`${daysAdded} new day${daysAdded === 1 ? "" : "s"} of WHOOP data`);
+    return { parts, bodyAdded, daysAdded, any: inBody.length + inDays.length > 0 };
+  }
+
+  async function syncWearables() {
+    const res = await syncAll(connection);
+    const summary = applyWearables(res);
+    setConnection((c) => ({ ...c, cursor: res.cursor, lastSync: new Date().toISOString() }));
+    const problems = Object.entries(res.pull ?? {})
+      .filter(([, v]) => v && v.ok === false && v.error)
+      .map(([k, v]) => `${k === "whoop" ? "WHOOP" : "Withings"}: ${v.error}`);
+    if (res.pull?.error) problems.push(res.pull.error);
+    const head = summary.any ? `Synced: ${summary.parts.join(", ")}.` : "Synced. Nothing new.";
+    return problems.length ? `${head} ${problems.join(" ")}` : head;
+  }
+
+  function importWearables(result) {
+    const payload = result.kind === "withings" ? { body: result.records } : { days: result.records };
+    const summary = applyWearables(payload);
+    const total = result.records.length;
+    const added = result.kind === "withings" ? summary.bodyAdded : summary.daysAdded;
+    const text = `Imported ${total} ${result.kind === "withings" ? "weigh-in" : "day"}${total === 1 ? "" : "s"} (${added} new).`;
+    showToast(text);
+    return text;
+  }
+
+  // Quietly download anything the Worker collected while the app was closed.
+  const syncing = useRef(false);
+  useEffect(() => {
+    const maybeSync = () => {
+      if (document.visibilityState !== "visible" || syncing.current || !isConfigured(connection)) return;
+      const last = connection.lastSync ? Date.parse(connection.lastSync) : 0;
+      if (Date.now() - last < 15 * 60000) return;
+      syncing.current = true;
+      fetchChanges(connection)
+        .then((res) => {
+          const summary = applyWearables(res);
+          setConnection((c) => ({ ...c, cursor: res.cursor, lastSync: new Date().toISOString() }));
+          if (summary.bodyAdded + summary.daysAdded > 0) showToast(`Synced ${summary.parts.join(", ")}`);
+        })
+        .catch(() => {})
+        .finally(() => {
+          syncing.current = false;
+        });
+    };
+    maybeSync();
+    document.addEventListener("visibilitychange", maybeSync);
+    return () => document.removeEventListener("visibilitychange", maybeSync);
+  });
+
   function setFocus(id) {
     setSettings((prev) => ({ ...prev, progressFocusId: id }));
   }
@@ -346,7 +435,9 @@ export default function App() {
           onToast={showToast}
           siteDates={siteDates}
           lastWeight={series.at(-1) ?? null}
-          todaysWeight={weights.filter((w) => w.date === todayStr).at(-1) ?? null}
+          todaysWeight={allWeights.filter((w) => w.date === todayStr).at(-1) ?? null}
+          lastNight={lastNight}
+          onOpenProgress={() => setTab("progress")}
           checkinToday={checkins[todayStr] ?? null}
           onLogWeight={() => setSheet({ kind: "weight" })}
           onCheckIn={() => setSheet({ kind: "checkin" })}
@@ -357,8 +448,10 @@ export default function App() {
         <ProgressScreen
           stack={stack}
           doses={doses}
-          weights={weights}
+          weights={allWeights}
           series={series}
+          body={body}
+          wearable={wearable}
           checkins={checkins}
           symptoms={symptoms}
           settings={settings}
@@ -465,6 +558,11 @@ export default function App() {
           onClose={() => setSettingsOpen(false)}
           settings={settings}
           setSettings={setSettings}
+          connection={connection}
+          setConnection={setConnection}
+          onSync={syncWearables}
+          onImport={importWearables}
+          healthCounts={{ body: body.length, days: Object.keys(wearable).length, lastBody: body.at(-1)?.date ?? null }}
         />
       )}
       {renderSheet()}
