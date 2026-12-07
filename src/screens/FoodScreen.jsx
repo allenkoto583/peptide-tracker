@@ -8,19 +8,41 @@ import { todayISO } from "../lib/doseCalc.js";
 import { newId } from "../lib/protocol.js";
 
 const fmt = (n) => Math.round(n).toLocaleString();
+const MEAL_ICON = { breakfast: "mealBreakfast", lunch: "mealLunch", dinner: "mealDinner", snacks: "mealSnack" };
+const WEEKDAY = ["S", "M", "T", "W", "T", "F", "S"];
 
 function dateTitle(date, today) {
   if (date === today) return "Today";
   if (date === addDays(today, -1)) return "Yesterday";
-  return new Date(`${date}T12:00:00`).toLocaleDateString(undefined, {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  });
+  return new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
 }
 
-// The day's food: totals against your targets, the four meals, copy
-// yesterday, and the "day complete" mark the calorie estimate relies on.
+function weekdayName(date) {
+  return new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: "long" });
+}
+
+// The last time in the past week this meal had food, for "Log it again".
+function lastMeal(foodlog, date, mealId) {
+  for (let i = 1; i <= 7; i++) {
+    const d = addDays(date, -i);
+    const entries = (foodlog?.[d]?.entries ?? []).filter((e) => e.meal === mealId);
+    if (entries.length) return { date: d, entries };
+  }
+  return null;
+}
+
+function Meter({ value, target, label }) {
+  const pct = target ? Math.min(100, (value / target) * 100) : 0;
+  return (
+    <div className="meter" role="img" aria-label={label}>
+      <span className="meter-fill" style={{ width: `${pct}%` }} />
+    </div>
+  );
+}
+
+// The day's food, laid out like a food diary: a week strip, calories and
+// macros against your targets, then each meal with a Log button. A meal you
+// had in the last week can be logged again in one tap.
 export default function FoodScreen({
   foodlog,
   setFoodlog,
@@ -29,6 +51,7 @@ export default function FoodScreen({
   recentFoods,
   setRecentFoods,
   settings,
+  connection,
   onToast,
   openMeal,
   onOpenMealDone,
@@ -38,7 +61,6 @@ export default function FoodScreen({
   const [adding, setAdding] = useState(openMeal ?? null); // meal id
   const day = dayOf(foodlog, date);
   const t = totals(day.entries);
-  const yesterday = dayOf(foodlog, addDays(date, -1));
 
   const patchDay = (fn) =>
     setFoodlog((prev) => {
@@ -46,30 +68,51 @@ export default function FoodScreen({
       return { ...prev, [date]: fn(cur) };
     });
 
-  function addFood(food, amount, unit, meal) {
+  function remember(food, amount, unit) {
+    if (food.source === "quick" || food.source === "ai") return;
+    setRecentFoods((prev) => [{ ...food, last: { amount, unit } }, ...prev.filter((f) => f.id !== food.id)].slice(0, 40));
+  }
+
+  function addFood(food, amount, unit, meal, { keepOpen = false } = {}) {
     const entry = makeEntry(food, amount, unit, { meal, id: newId("food"), at: new Date().toISOString() });
     if (!entry) return;
     patchDay((d) => ({ ...d, entries: [...d.entries, entry] }));
-    if (food.source !== "quick") {
-      setRecentFoods((prev) => [food, ...prev.filter((f) => f.id !== food.id)].slice(0, 40));
+    remember(food, amount, unit);
+    if (!keepOpen) {
+      setAdding(null);
+      onOpenMealDone?.();
     }
+    onToast(`${food.name} added · ${entry.kcal} kcal`, () =>
+      patchDay((d) => ({ ...d, entries: d.entries.filter((e) => e.id !== entry.id) }))
+    );
+  }
+
+  function addMany(list, meal) {
+    const at = new Date().toISOString();
+    const entries = list.map((x) => makeEntry(x.food, x.amount, x.unit, { meal, id: newId("food"), at })).filter(Boolean);
+    if (!entries.length) return;
+    patchDay((d) => ({ ...d, entries: [...d.entries, ...entries] }));
     setAdding(null);
     onOpenMealDone?.();
-    onToast(`${food.name} added · ${entry.kcal} kcal`);
+    const kcal = entries.reduce((s, e) => s + e.kcal, 0);
+    onToast(`${entries.length} item${entries.length === 1 ? "" : "s"} added · ${fmt(kcal)} kcal`, () =>
+      patchDay((d) => ({ ...d, entries: d.entries.filter((e) => !entries.some((x) => x.id === e.id)) }))
+    );
   }
 
   function remove(entry) {
     patchDay((d) => ({ ...d, entries: d.entries.filter((e) => e.id !== entry.id) }));
     onToast(`Removed ${entry.name}`, () =>
-      patchDay((d) => (d.entries.some((e) => e.id === entry.id) ? d : { ...d, entries: [...d.entries, entry] })),
+      patchDay((d) => (d.entries.some((e) => e.id === entry.id) ? d : { ...d, entries: [...d.entries, entry] }))
     );
   }
 
-  function copyYesterday() {
-    const copies = yesterday.entries.map((e) => ({ ...e, id: newId("food"), at: new Date().toISOString() }));
+  function logAgain(mealId, prev) {
+    const at = new Date().toISOString();
+    const copies = prev.entries.map((e) => ({ ...e, id: newId("food"), meal: mealId, at }));
     patchDay((d) => ({ ...d, entries: [...d.entries, ...copies] }));
-    onToast(`Copied ${copies.length} item${copies.length === 1 ? "" : "s"} from ${date === today ? "yesterday" : "the day before"}`, () =>
-      patchDay((d) => ({ ...d, entries: d.entries.filter((e) => !copies.some((c) => c.id === e.id)) })),
+    onToast(`Logged ${weekdayName(prev.date)}'s ${MEALS.find((m) => m.id === mealId).label.toLowerCase()} again`, () =>
+      patchDay((d) => ({ ...d, entries: d.entries.filter((e) => !copies.some((c) => c.id === e.id)) }))
     );
   }
 
@@ -82,123 +125,161 @@ export default function FoodScreen({
   }
 
   const kcalTarget = Number(settings.calorieTarget) || null;
-  const proteinTarget = Number(settings.proteinTarget) || null;
+  const targets = {
+    p: Number(settings.proteinTarget) || null,
+    c: Number(settings.carbTarget) || null,
+    f: Number(settings.fatTarget) || null,
+  };
   const left = kcalTarget ? kcalTarget - t.kcal : null;
+
+  // Sunday-first week around the chosen day.
+  const weekStart = addDays(date, -new Date(`${date}T12:00:00`).getDay());
+  const week = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
   return (
     <div className="food">
       <div className="date-nav">
-        <button className="icon-btn" onClick={() => setDate(addDays(date, -1))} aria-label="Previous day">
+        <button className="icon-btn" onClick={() => setDate(addDays(date, -7))} aria-label="Previous week">
           <Icon name="chevronLeft" />
         </button>
         <h2 className="date-nav-title">{dateTitle(date, today)}</h2>
         <button
           className="icon-btn"
-          onClick={() => setDate(addDays(date, 1))}
+          onClick={() => setDate(addDays(date, 7) > today ? today : addDays(date, 7))}
           disabled={date >= today}
-          aria-label="Next day"
+          aria-label="Next week"
         >
           <Icon name="chevronRight" />
         </button>
       </div>
 
-      <section className="card food-summary" aria-label="Day totals">
-        <p className="hero-number">
-          <span className="num">{fmt(t.kcal)}</span>
-          <span className="hero-unit">kcal</span>
-        </p>
-        <p className="hero-caption muted">
+      <div className="week-strip" role="group" aria-label="Pick a day">
+        {week.map((d, i) => {
+          const logged = (foodlog?.[d]?.entries?.length ?? 0) > 0;
+          const complete = !!foodlog?.[d]?.complete;
+          const label = new Date(`${d}T12:00:00`).toLocaleDateString(undefined, {
+            weekday: "long",
+            month: "long",
+            day: "numeric",
+          });
+          return (
+            <button
+              key={d}
+              className={`week-day${d === date ? " is-on" : ""}${d === today ? " is-today" : ""}`}
+              onClick={() => setDate(d)}
+              disabled={d > today}
+              aria-pressed={d === date}
+              aria-label={`${label}${logged ? ", food logged" : ""}${complete ? ", complete" : ""}`}
+            >
+              <span className="week-letter">{WEEKDAY[i]}</span>
+              <span className={`week-dot${logged ? " is-logged" : ""}`} aria-hidden="true">
+                {complete && <Icon name="check" size={14} />}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <section className="card food-cal" aria-label="Calories">
+        <span className="food-card-label">Calories</span>
+        <div className="food-cal-row">
+          <p className="food-cal-eaten">
+            <span className="num">{fmt(t.kcal)}</span>
+            <span className="muted num food-cal-of">{kcalTarget ? ` / ${fmt(kcalTarget)}` : " kcal"}</span>
+          </p>
           {kcalTarget ? (
-            left >= 0 ? (
-              <>
-                of <span className="num">{fmt(kcalTarget)}</span> · <span className="num">{fmt(left)}</span> left
-              </>
-            ) : (
-              <>
-                of <span className="num">{fmt(kcalTarget)}</span> · <span className="num">{fmt(-left)}</span> over
-              </>
-            )
+            <p className="food-cal-left">
+              <span className="num">{fmt(Math.abs(left))}</span>
+              <span className="muted">{left >= 0 ? " left" : " over"}</span>
+            </p>
           ) : (
-            "eaten · set a calorie target in Settings"
+            <p className="muted food-cal-hint">Set a target in Settings</p>
           )}
-        </p>
-        {kcalTarget && (
-          <div className="meter" aria-hidden="true">
-            <span className="meter-fill" style={{ width: `${Math.min(100, (t.kcal / kcalTarget) * 100)}%` }} />
-          </div>
-        )}
-        <dl className="macro-row">
-          <div>
-            <dt className="muted">Protein</dt>
-            <dd className="num">
-              {Math.round(t.p)}
-              {proteinTarget ? <span className="muted"> / {proteinTarget}</span> : ""} g
-            </dd>
-          </div>
-          <div>
-            <dt className="muted">Carbs</dt>
-            <dd className="num">{Math.round(t.c)} g</dd>
-          </div>
-          <div>
-            <dt className="muted">Fat</dt>
-            <dd className="num">{Math.round(t.f)} g</dd>
-          </div>
-          <div>
-            <dt className="muted">Fiber</dt>
-            <dd className="num">{Math.round(t.fib)} g</dd>
-          </div>
-        </dl>
-        {proteinTarget && (
-          <div className="meter meter-protein" aria-hidden="true">
-            <span className="meter-fill" style={{ width: `${Math.min(100, (t.p / proteinTarget) * 100)}%` }} />
-          </div>
-        )}
+        </div>
+        {kcalTarget && <Meter value={t.kcal} target={kcalTarget} label={`${fmt(t.kcal)} of ${fmt(kcalTarget)} kcal`} />}
       </section>
 
-      {day.entries.length === 0 && yesterday.entries.length > 0 && (
-        <button className="secondary-button full copy-yesterday" onClick={copyYesterday}>
-          Copy {date === today ? "yesterday" : "the day before"} ({yesterday.entries.length} item
-          {yesterday.entries.length === 1 ? "" : "s"}, {fmt(totals(yesterday.entries).kcal)} kcal)
-        </button>
-      )}
+      <section className="card food-macros" aria-label="Macros">
+        {[
+          { k: "p", label: "Protein" },
+          { k: "c", label: "Carbs" },
+          { k: "f", label: "Fat" },
+        ].map((x) => (
+          <div key={x.k} className={`food-macro macro-${x.k}`}>
+            <span className="food-card-label">{x.label}</span>
+            <span className="food-macro-value">
+              <span className="num">{Math.round(t[x.k])} g</span>
+              {targets[x.k] && <span className="muted num"> / {targets[x.k]}</span>}
+            </span>
+            {targets[x.k] && (
+              <Meter value={t[x.k]} target={targets[x.k]} label={`${Math.round(t[x.k])} of ${targets[x.k]} g`} />
+            )}
+          </div>
+        ))}
+      </section>
+
+      <h2 className="today-section-title food-meals-title">Meals</h2>
 
       {MEALS.map((meal) => {
         const entries = day.entries.filter((e) => e.meal === meal.id);
         const mt = totals(entries);
+        const prev = entries.length ? null : lastMeal(foodlog, date, meal.id);
         return (
-          <section key={meal.id} className="today-section meal" aria-labelledby={`meal-${meal.id}`}>
-            <div className="meal-head">
-              <h2 id={`meal-${meal.id}`} className="today-section-title">
+          <section key={meal.id} className="card meal-card" aria-labelledby={`meal-${meal.id}`}>
+            <div className="meal-card-head">
+              <span className="meal-icon" aria-hidden="true">
+                <Icon name={MEAL_ICON[meal.id]} size={24} />
+              </span>
+              <h3 id={`meal-${meal.id}`} className="meal-card-title">
                 {meal.label}
-              </h2>
-              {entries.length > 0 && <span className="muted num meal-kcal">{fmt(mt.kcal)} kcal</span>}
+                {entries.length > 0 && <span className="muted num meal-kcal">{fmt(mt.kcal)} kcal</span>}
+              </h3>
+              <button
+                className="link-button meal-log"
+                onClick={() => setAdding(meal.id)}
+                aria-label={`Log ${meal.label.toLowerCase()}`}
+              >
+                Log
+              </button>
             </div>
-            <div className="card group-card">
-              {entries.map((e) => (
-                <div key={e.id} className="group-row food-row">
-                  <span className="group-text">
-                    <span className="food-name">{e.name}</span>
-                    <span className="muted group-sub num">
-                      {amountText(e)} · P {Math.round(e.p)} g
+
+            {entries.length > 0 && (
+              <ul className="meal-entries">
+                {entries.map((e) => (
+                  <li key={e.id} className="meal-entry">
+                    <span className="group-text">
+                      <span className="food-name">{e.name}</span>
+                      <span className="muted group-sub num">
+                        {amountText(e)} · P {Math.round(e.p)} g
+                      </span>
                     </span>
-                  </span>
-                  <span className="food-kcal num">{e.kcal}</span>
-                  <button className="icon-btn" onClick={() => remove(e)} aria-label={`Remove ${e.name}`}>
-                    <Icon name="trash" size={20} />
-                  </button>
-                </div>
-              ))}
-              <div className="group-row meal-add-row">
-                <button className="link-button" onClick={() => setAdding(meal.id)}>
-                  <Icon name="plus" size={18} /> Add food
-                </button>
-                {entries.length >= 2 && (
-                  <button className="text-button" onClick={() => setNaming({ meal: meal.id, entries })}>
-                    Save as recipe
-                  </button>
-                )}
-              </div>
-            </div>
+                    <span className="food-kcal num">{e.kcal}</span>
+                    <button className="icon-btn" onClick={() => remove(e)} aria-label={`Remove ${e.name}`}>
+                      <Icon name="trash" size={20} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {entries.length >= 2 && (
+              <button className="text-button meal-recipe" onClick={() => setNaming({ meal: meal.id, entries })}>
+                Save as recipe
+              </button>
+            )}
+
+            {prev && (
+              <button className="meal-again" onClick={() => logAgain(meal.id, prev)}>
+                <span className="meal-again-title">
+                  Log {weekdayName(prev.date)}&apos;s {meal.label.toLowerCase()} again
+                </span>
+                <span className="muted meal-again-sub">
+                  {prev.entries[0].name}
+                  {prev.entries.length > 1 ? ` and ${prev.entries.length - 1} more` : ""} ·{" "}
+                  <span className="num">{fmt(totals(prev.entries).kcal)}</span> kcal
+                </span>
+              </button>
+            )}
           </section>
         );
       })}
@@ -235,11 +316,12 @@ export default function FoodScreen({
       {adding && (
         <AddFoodSheet
           meal={adding}
-          date={date}
           myFoods={myFoods}
           recentFoods={recentFoods}
           usdaKey={settings.usdaKey}
+          connection={connection}
           onAdd={addFood}
+          onAddMany={addMany}
           onSaveFood={(food) => setMyFoods((prev) => [food, ...prev.filter((f) => f.id !== food.id)])}
           onClose={() => {
             setAdding(null);
@@ -268,7 +350,7 @@ function RecipeSheet({ mealLabel, entries, onSave, onClose }) {
       >
         <p className="muted sheet-copy">
           {entries.length} items from {mealLabel.toLowerCase()}, <span className="num">{fmt(total.kcal)}</span> kcal in
-          all. Next time, add it in one tap from My foods.
+          all. Next time, find it under My meals when you log food.
         </p>
         <div className="form-field">
           <label className="form-label" htmlFor="recipe-name">

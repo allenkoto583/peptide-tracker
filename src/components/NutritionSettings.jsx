@@ -88,6 +88,26 @@ export default function NutritionSettings({ settings, update }) {
             onCommit={(v) => update({ proteinTarget: v == null ? null : Math.round(v) })}
           />
         </div>
+        <div className="form-row">
+          <OptionalNumber
+            id="set-carbs"
+            label="Carbs a day"
+            suffix="g"
+            value={settings.carbTarget}
+            min={0}
+            max={800}
+            onCommit={(v) => update({ carbTarget: v == null ? null : Math.round(v) })}
+          />
+          <OptionalNumber
+            id="set-fat"
+            label="Fat a day"
+            suffix="g"
+            value={settings.fatTarget}
+            min={0}
+            max={400}
+            onCommit={(v) => update({ fatTarget: v == null ? null : Math.round(v) })}
+          />
+        </div>
         <div className="form-field">
           <label className="form-label" htmlFor="set-goal">
             Goal

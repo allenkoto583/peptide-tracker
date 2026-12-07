@@ -5,7 +5,22 @@ import Icon from "./Icon.jsx";
 // field if `initialFocus` points at one, else Close), Tab stays inside,
 // Escape closes, the page behind stops scrolling, and focus returns to the
 // opener on the way out.
-export default function Sheet({ title, onClose, children, initialFocus, closeLabel }) {
+//
+// `page` makes it a full-screen page instead (food logging): a back arrow on
+// the left, `headerCenter` in place of the visible title (the title still
+// names the dialog), and an optional `headerRight` action.
+export default function Sheet({
+  title,
+  onClose,
+  children,
+  initialFocus,
+  closeLabel,
+  page = false,
+  onBack,
+  backLabel,
+  headerCenter,
+  headerRight,
+}) {
   const sheetRef = useRef(null);
   const closeRef = useRef(null);
   const titleId = useId();
@@ -48,6 +63,31 @@ export default function Sheet({ title, onClose, children, initialFocus, closeLab
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  if (page) {
+    return (
+      <div className="sheet-backdrop is-page">
+        <div ref={sheetRef} className="sheet sheet-page" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+          <div className="page-head">
+            <button
+              ref={closeRef}
+              className="icon-btn page-back"
+              onClick={onBack ?? onClose}
+              aria-label={backLabel ?? closeLabel ?? `Close: ${title}`}
+            >
+              <Icon name="chevronLeft" size={24} />
+            </button>
+            <h2 id={titleId} className={headerCenter ? "sr-only" : "page-title"}>
+              {title}
+            </h2>
+            {headerCenter && <div className="page-center">{headerCenter}</div>}
+            <div className="page-right">{headerRight}</div>
+          </div>
+          {children}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="sheet-backdrop" onClick={onClose}>

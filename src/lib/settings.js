@@ -12,6 +12,8 @@ export const DEFAULT_SETTINGS = {
   // Nutrition (Phase 3). All optional; blank means "not set".
   calorieTarget: null, // kcal a day
   proteinTarget: null, // g a day
+  carbTarget: null, // g a day
+  fatTarget: null, // g a day
   goalPctPerWeek: null, // % of body weight a week; negative = loss
   usdaKey: "", // personal api.data.gov key; blank uses the shared DEMO_KEY
 };

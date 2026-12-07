@@ -2,7 +2,7 @@
 
 The plan for growing the personal peptide tracker into one app that combines peptides, nutrition, body composition (Withings scale), recovery (WHOOP) and an AI coach. This file is the single place to see what's done, what's next, and what was decided. Update it at the end of every phase.
 
-_Last updated: December 6, 2026 (Phases 2 and 3 built overnight)_
+_Last updated: December 6, 2026 (Phases 2 and 3 built overnight; Food tab redesigned in a meal-diary layout)_
 
 ## Where things stand
 
@@ -71,6 +71,12 @@ Known limits: a weigh-in deleted on the Withings side isn't deleted in the app; 
 - [x] **Goal → calorie number**: Settings → Nutrition takes your own calorie and protein targets and a goal (lose / maintain / gain, as % of body weight a week). Progress turns the goal into a calorie number and offers **Use as my target**; it never sets one on its own.
 - [x] **Today → Daily log** has a Food row ("1,122 of 2,191 kcal · 95 g protein") that opens the Food tab.
 - [x] Tests: 73 total (`npm test`), including portions, search, Open Food Facts / USDA parsing and the calorie-burn math.
+- [x] **Food tab redesign** (owner's request, Dec 6, 2026; layout modelled on MyFitnessPal's diary, in our own theme):
+  - Front page: a week strip (S M T W T F S, a mint ring on days with food, a filled check on complete days, future days dimmed), a Calories card (eaten / target, left or over, meter), a Macros card (protein / carbs / fat, each with its own colour dot; a bar appears once you set that target), then one card per meal (icon, name, calories, a **Log** button, the foods with trash, "Save as recipe" at 2+ items).
+  - An empty meal offers **"Log Friday's dinner again"** (the last time that meal had food, within 7 days), with Undo. This replaced the whole-day "Copy yesterday".
+  - **Log** opens a full-screen page: back arrow, the meal as a picker in the title (switch Breakfast / Lunch / Dinner / Snacks right there), search, **History / My meals / My foods** tabs, tiles for Barcode, Describe (only when AI is on), Quick add, New food. Each food row has a **+** that logs it at the amount you used last time and keeps the page open (toast with Undo), or tap the row for the detail page.
+  - Food detail page: Serving size (the food's serving, Grams, Ounces, 100 g; switching keeps the same amount of food), Number of servings / Grams / Ounces, Meal, then a calorie ring split by carbs / fat / protein with each one's % and grams, and **Log to Breakfast**.
+  - Settings → Nutrition now also takes carb and fat targets (optional).
 - [ ] **Owner to OK: Food replaced Library in the tab bar.** The library is now a "Peptide library" card at the bottom of My Stack. Five tabs is the most that fit one-handed; say if you'd rather have it the other way.
 - [ ] Optional: a free api.data.gov key in Settings → Nutrition (the shared key allows about 10 online searches an hour).
 
@@ -115,6 +121,7 @@ Original plan:
 - **Dose policy (personal mode)**: the owner writes their own titration ladder (the steps and the rules for moving up). The app only checks those rules and reports when they're met ("4 weeks at this dose; your rule says you can move to step 3"). It never invents a dose number. Keep it behind a "personal mode" switch so it can be turned off for any published build.
 - **Withings**: the owner's account is more than 5 years old, so the new Withings+ paywall for third-party data sharing doesn't apply (no Withings+ subscription). The scale already syncs into the WHOOP app.
 - **Design inspiration**: MyFitnessPal (soft, rounded, friendly) and Pep AI (status summary above the dose list). Use as inspiration, never copy.
+- **Food tab layout** (owner, Dec 6, 2026): Food keeps its own tab. Follow MyFitnessPal's diary system (meals on one page, tap a meal to log, search, pick an amount) in our own navy / mint theme; the app stays peptide-first, so Today is still the front page.
 - **Phone app first**: skip website-only design rules (state in the URL, SEO, hover-only controls, desktop layouts).
 - **Git**: no pull request yet. Pushing branches is fine when asked; merging into `main` deploys to the phone, so only on request.
 - **Storage**: stay on localStorage (not IndexedDB) for now. A year of food logs is about 650 KB, well inside the limit, and a storage move is risky. Revisit if the backup file passes ~2 MB.

@@ -524,6 +524,7 @@ export default function App() {
           recentFoods={recentFoods}
           setRecentFoods={setRecentFoods}
           settings={settings}
+          connection={connection}
           onToast={showToast}
         />
       );

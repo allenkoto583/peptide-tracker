@@ -90,11 +90,64 @@ export function defaultAmount(food) {
   return { amount: 100, unit: "g" };
 }
 
+// "scoop" from "1 scoop", "1 container (170 g)" → "container"; null when
+// the label is only a weight or missing.
+export function servingName(food) {
+  const label = String(food?.serving?.label ?? "").trim();
+  if (!label || /^\d+(\.\d+)?\s*(g|ml)$/i.test(label)) return null;
+  const m = label.match(/^(?:1|one|a)\s+(.+?)(?:\s*\(.*\))?$/i);
+  return (m ? m[1] : label).toLowerCase();
+}
+
 export function amountText(entry) {
   const n = Number(entry.amount);
   const num = Number.isInteger(n) ? String(n) : String(r1(n));
-  if (entry.unit === "serving") return `${num} serving${n === 1 ? "" : "s"}`;
+  if (entry.unit === "serving") return entry.servingName ? `${num} ${entry.servingName}` : `${num} serving${n === 1 ? "" : "s"}`;
   return `${num} ${entry.unit}`;
+}
+
+// The ways to measure a food on the detail page. Each option is one unit of
+// `per` × `unit`; the number you type is how many of them.
+//   { key, label, unit, per, count }  count: what the number box is called
+export function servingOptions(food) {
+  if (food?.source === "recipe" || (!food?.per100 && food?.perServing)) {
+    return [{ key: "serving", label: "1 serving", unit: "serving", per: 1, count: "Servings" }];
+  }
+  const opts = [];
+  if (food?.serving?.grams || food?.perServing) {
+    const g = food.serving?.grams;
+    const label = food.serving?.label ?? "1 serving";
+    const withG = g && !/\d\s*g\b/i.test(label) ? `${label} (${Math.round(g)} g)` : label;
+    opts.push({ key: "serving", label: withG, unit: "serving", per: 1, count: "Servings" });
+  }
+  opts.push(
+    { key: "g", label: "Grams", unit: "g", per: 1, count: "Grams" },
+    { key: "oz", label: "Ounces", unit: "oz", per: 1, count: "Ounces" },
+    { key: "g100", label: "100 g", unit: "g", per: 100, count: "Servings" }
+  );
+  return opts;
+}
+
+// Where the detail page starts: the amount you logged last time, else one
+// serving, else 100 g.
+export function startingAmount(food) {
+  const opts = servingOptions(food);
+  const last = food?.last;
+  if (last && Number(last.amount) > 0) {
+    const o = opts.find((x) => x.unit === last.unit && x.per === 1) ?? opts[0];
+    if (o.unit === last.unit) return { key: o.key, count: Number(last.amount) };
+  }
+  if (opts[0].key === "serving") return { key: "serving", count: 1 };
+  return { key: "g", count: 100 };
+}
+
+// One line for a food in a list: "180 kcal, 1.5 scoop, Iso Flex".
+export function foodLine(food) {
+  const { key, count } = startingAmount(food);
+  const o = servingOptions(food).find((x) => x.key === key);
+  const m = macrosFor(food, count * o.per, o.unit);
+  const amount = amountText({ amount: count * o.per, unit: o.unit, servingName: servingName(food) });
+  return [m ? `${m.kcal} kcal` : null, amount, food.brand].filter(Boolean).join(", ");
 }
 
 export function totals(entries) {
@@ -236,6 +289,7 @@ export function makeEntry(food, amount, unit, { meal, id, at } = {}) {
     source: food.source,
     amount: Number(amount),
     unit,
+    servingName: unit === "serving" ? (servingName(food) ?? undefined) : undefined,
     grams: m.grams ?? undefined,
     kcal: m.kcal,
     p: m.p,

@@ -59,6 +59,58 @@ const PATHS = {
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
+  // Meals: a cup, a sandwich, a plate with cutlery, an apple.
+  mealBreakfast: (
+    <>
+      <path d="M4.5 8.5h11v6a4.5 4.5 0 0 1-4.5 4.5h-2a4.5 4.5 0 0 1-4.5-4.5z" />
+      <path d="M15.5 10h1.5a2.5 2.5 0 0 1 0 5h-1.8" />
+      <path d="M8 3.5c-.7.9.7 1.6 0 2.5M11.5 3.5c-.7.9.7 1.6 0 2.5" />
+    </>
+  ),
+  mealLunch: (
+    <>
+      <path d="M4 10.5c0-3 3.6-5.5 8-5.5s8 2.5 8 5.5z" />
+      <path d="M3.5 13.5h17" />
+      <path d="M4.5 16.5h15v.5a2.5 2.5 0 0 1-2.5 2.5H7A2.5 2.5 0 0 1 4.5 17z" />
+    </>
+  ),
+  mealDinner: (
+    <>
+      <circle cx="12" cy="13" r="6" />
+      <circle cx="12" cy="13" r="3" />
+      <path d="M3 4v5.5M3 9.5V20M21 4c-1.5 1-2 3-2 5.5h2M21 9.5V20" />
+    </>
+  ),
+  mealSnack: (
+    <>
+      <path d="M12 8c-1.5-1.2-4.5-1.5-6 .5-1.8 2.4-1 7 1.5 10 1.3 1.6 3 1.8 4.5.8 1.5 1 3.2.8 4.5-.8 2.5-3 3.3-7.6 1.5-10-1.5-2-4.5-1.7-6-.5z" />
+      <path d="M12 8c0-2 .8-3.5 2.5-4.5" />
+    </>
+  ),
+  mic: (
+    <>
+      <rect x="9" y="3.5" width="6" height="11" rx="3" />
+      <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" />
+    </>
+  ),
+  camera: (
+    <>
+      <path d="M4 8.5A2 2 0 0 1 6 6.5h2l1.5-2h5l1.5 2h2a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </>
+  ),
+  pencil: (
+    <>
+      <path d="M15.5 4.5l4 4L9 19H5v-4z" />
+      <path d="M13 7l4 4" />
+    </>
+  ),
+  sparkle: (
+    <>
+      <path d="M12 3.5l1.8 5 5 1.8-5 1.8-1.8 5-1.8-5-5-1.8 5-1.8z" />
+      <path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" />
+    </>
+  ),
   search: (
     <>
       <circle cx="11" cy="11" r="6.5" />
@@ -66,6 +118,8 @@ const PATHS = {
     </>
   ),
   chevronLeft: <path d="M14.5 5.5L8 12l6.5 6.5" />,
+  chevronDown: <path d="M6.5 9.5L12 15l5.5-5.5" />,
+  check: <path d="M5.5 12.5l4 4 9-9" />,
   chevronRight: <path d="M9.5 5.5L16 12l-6.5 6.5" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
   trash: (
