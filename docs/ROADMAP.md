@@ -2,15 +2,15 @@
 
 The plan for growing the personal peptide tracker into one app that combines peptides, nutrition, body composition (Withings scale), recovery (WHOOP) and an AI coach. This file is the single place to see what's done, what's next, and what was decided. Update it at the end of every phase.
 
-_Last updated: December 7, 2026 (Phase 5, the morning push, built on `feature/health-hub`; not merged into `main` yet)_
+_Last updated: December 7, 2026 (Phase 5, the morning push, built and merged into `main` at the owner’s request)_
 
 ## Where things stand
 
 | Branch | What's on it | On GitHub? |
 |---|---|---|
-| `main` | The live app: v1 plus Phases 0–4 (merged Dec 7, 2026 at the owner's request). Deploys to https://allenkoto583.github.io/peptide-tracker/ on every push. | Yes |
+| `main` | The live app: v1 plus Phases 0–5 (merged Dec 7, 2026 at the owner's request). Deploys to https://allenkoto583.github.io/peptide-tracker/ on every push. | Yes |
 | `research/nutrition-wearables-coach` | The research report and notes only. | Yes |
-| `feature/health-hub` | All new work. Phases 0–4 are merged into `main`; Phase 5 (morning push) is built here and waits for the owner's OK to merge. | Yes |
+| `feature/health-hub` | All new work. Phases 0–5 are merged into `main`. | Yes |
 
 Work continues on `feature/health-hub`. Merge into `main` (which deploys to the phone) only when the owner says so.
 
@@ -101,7 +101,7 @@ Original plan:
 - Morning card on app open; chat with typed tools; red-flag filter; number check; a 30–50 scenario test set.
 - Models: Sonnet 5.5 (`claude-sonnet-5-5`) for photos and chat, Haiku 5.5 (`claude-haiku-5-5`) for daily cards. API key in the Worker, with a daily call cap.
 
-### Phase 5: Proactive delivery (built Dec 7, 2026; needs the Worker, its push keys, and an iPhone on iOS 16.4+ to switch on)
+### Phase 5: Proactive delivery (built and merged Dec 7, 2026; needs the Worker, its push keys, and an iPhone on iOS 16.4+ to switch on)
 
 - [x] **Settings → Morning push** (`PushSettings.jsx`, only shown once a Worker is connected): pick a time, **Turn on** (asks for notification permission from the tap, as iOS requires), **Send a test**, **Turn off**. Explains itself when it can't work: not opened from the Home Screen, iOS too old, the Worker has no push keys, or notifications are off for the app.
 - [x] What leaves the phone: when the app syncs, the next three mornings' "This morning" sentences (trend, ladder, food, side effects, weigh-in gaps) plus what's due ("Retatrutide 4 mg, evening"). Nothing else. Built by `src/lib/pushNote.js`; uploaded only when it changes (`peptide:push` remembers a fingerprint). HRV is not sent: the Worker adds it from the WHOOP data it already holds.
@@ -145,7 +145,7 @@ Nothing to build until the owner decides to publish. What's already set up for i
 - **Proactive delivery** (owner, Dec 7, 2026): full morning push, with a daily summary uploaded to the owner's own Worker. **Publishing**: not now.
 - **Food tab layout** (owner, Dec 6, 2026): Food keeps its own tab. Follow MyFitnessPal's diary system (meals on one page, tap a meal to log, search, pick an amount) in our own navy / mint theme; the app stays peptide-first, so Today is still the front page.
 - **Phone app first**: skip website-only design rules (state in the URL, SEO, hover-only controls, desktop layouts).
-- **Git**: no pull request yet. Pushing branches is fine when asked; merging into `main` deploys to the phone, so only on request. (Dec 7, 2026: the owner asked to merge Phases 0–4.)
+- **Git**: no pull request yet. Pushing branches is fine when asked; merging into `main` deploys to the phone, so only on request. (Dec 7, 2026: the owner asked to merge Phases 0–4, then Phase 5.)
 - **Storage**: stay on localStorage (not IndexedDB) for now. A year of food logs is about 650 KB, well inside the limit, and a storage move is risky. Revisit if the backup file passes ~2 MB.
 - **Food data**: `peptide:foodlog` (by date: entries with their own calories and macros, plus `complete`), `peptide:myfoods` (your foods and recipes), `peptide:recentfoods` (last 40). An entry keeps its numbers, so editing a food later doesn't rewrite history.
 - **Morning push data**: `peptide:push` (on/off, time, the subscription's address, a fingerprint of the last upload). The Worker keeps only the subscription, your time and time zone, and three days of note sentences.
