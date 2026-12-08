@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
 import Icon from "../components/Icon.jsx";
 import Sheet from "../components/Sheet.jsx";
-import AddFoodSheet from "../components/AddFoodSheet.jsx";
-import { MEALS, amountText, dayOf, makeEntry, makeRecipe, totals } from "../lib/nutrition.js";
+import AddFoodSheet, { EditFoodSheet } from "../components/AddFoodSheet.jsx";
+import { MEALS, amountText, dayOf, foodForEntry, genericFoods, makeEntry, makeRecipe, totals } from "../lib/nutrition.js";
 import { addDays } from "../lib/dates.js";
 import { todayISO } from "../lib/doseCalc.js";
 import { newId } from "../lib/protocol.js";
@@ -10,6 +10,7 @@ import { newId } from "../lib/protocol.js";
 const fmt = (n) => Math.round(n).toLocaleString();
 const MEAL_ICON = { breakfast: "mealBreakfast", lunch: "mealLunch", dinner: "mealDinner", snacks: "mealSnack" };
 const WEEKDAY = ["S", "M", "T", "W", "T", "F", "S"];
+let GENERIC = null; // the offline list, built the first time a food is edited
 
 function dateTitle(date, today) {
   if (date === today) return "Today";
@@ -105,6 +106,24 @@ export default function FoodScreen({
     onToast(`Removed ${entry.name}`, () =>
       patchDay((d) => (d.entries.some((e) => e.id === entry.id) ? d : { ...d, entries: [...d.entries, entry] }))
     );
+  }
+
+  const [editing, setEditing] = useState(null); // { entry, food, exact }
+  function edit(entry) {
+    GENERIC ??= genericFoods();
+    const found = foodForEntry(entry, [myFoods, recentFoods, GENERIC]);
+    if (found) setEditing({ entry, ...found });
+  }
+
+  function update(food, amount, unit, meal) {
+    const old = editing.entry;
+    const next = makeEntry(food, amount, unit, { meal, id: old.id, at: old.at });
+    if (!next) return;
+    const swap = (from, to) => patchDay((d) => ({ ...d, entries: d.entries.map((e) => (e.id === from.id ? to : e)) }));
+    swap(old, next);
+    if (editing.exact) remember(food, amount, unit);
+    setEditing(null);
+    onToast(`${next.name} updated · ${next.kcal} kcal`, () => swap(next, old));
   }
 
   function logAgain(mealId, prev) {
@@ -247,13 +266,15 @@ export default function FoodScreen({
               <ul className="meal-entries">
                 {entries.map((e) => (
                   <li key={e.id} className="meal-entry">
-                    <span className="group-text">
-                      <span className="food-name">{e.name}</span>
-                      <span className="muted group-sub num">
-                        {amountText(e)} · P {Math.round(e.p)} g
+                    <button className="meal-entry-main" onClick={() => edit(e)} aria-label={`Edit ${e.name}: ${amountText(e)}, ${e.kcal} kcal`}>
+                      <span className="group-text">
+                        <span className="food-name">{e.name}</span>
+                        <span className="muted group-sub num">
+                          {amountText(e)} · P {Math.round(e.p)} g
+                        </span>
                       </span>
-                    </span>
-                    <span className="food-kcal num">{e.kcal}</span>
+                      <span className="food-kcal num">{e.kcal}</span>
+                    </button>
                     <button className="icon-btn" onClick={() => remove(e)} aria-label={`Remove ${e.name}`}>
                       <Icon name="trash" size={20} />
                     </button>
@@ -310,6 +331,19 @@ export default function FoodScreen({
           entries={naming.entries}
           onSave={saveRecipe}
           onClose={() => setNaming(null)}
+        />
+      )}
+
+      {editing && (
+        <EditFoodSheet
+          entry={editing.entry}
+          food={editing.food}
+          onSave={update}
+          onRemove={() => {
+            remove(editing.entry);
+            setEditing(null);
+          }}
+          onClose={() => setEditing(null)}
         />
       )}
 

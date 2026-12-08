@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   amountText,
+  foodForEntry,
   foodFromOff,
   foodsFromFdc,
   genericFoods,
@@ -48,6 +49,41 @@ describe("portions", () => {
     const q = quickFood("", { kcal: "450", p: "30" });
     expect(q.name).toBe("Quick add");
     expect(makeEntry(q, 1, "serving", {}).kcal).toBe(450);
+  });
+});
+
+describe("changing a logged amount", () => {
+  const bar = { id: "bar", source: "off", name: "Protein bar", serving: { label: "1 bar", grams: 60 }, per100: { kcal: 350, p: 33, c: 40, f: 10, fib: 5 } };
+
+  it("finds the original food and opens on the logged amount", () => {
+    const e = makeEntry(bar, 2, "serving", { meal: "snacks", id: "e1" });
+    const { food, exact } = foodForEntry(e, [[], [bar]]);
+    expect(exact).toBe(true);
+    expect(food.serving).toEqual(bar.serving);
+    expect(food.last).toEqual({ amount: 2, unit: "serving" });
+    const again = makeEntry(food, 1, "serving", { meal: "snacks", id: "e1" });
+    expect(again).toMatchObject({ id: "e1", kcal: 210, grams: 60, servingName: "bar" });
+  });
+
+  it("rebuilds a food from the entry when the original is gone", () => {
+    const e = makeEntry(chicken, 150, "g", { meal: "lunch", id: "e2" });
+    const { food, exact } = foodForEntry(e, [[]]);
+    expect(exact).toBe(false);
+    expect(macrosFor(food, 300, "g").kcal).toBe(496); // twice the 248 logged
+    expect(macrosFor(food, 150, "g").kcal).toBe(248); // same amount, same numbers
+    const byServing = foodForEntry(makeEntry(bar, 2, "serving", { id: "e3" }), []);
+    expect(macrosFor(byServing.food, 1, "serving")).toMatchObject({ kcal: 210, grams: 60 });
+    expect(macrosFor(byServing.food, 30, "g").kcal).toBe(105);
+  });
+
+  it("handles quick adds and AI estimates, which only have servings or grams", () => {
+    const q = makeEntry(quickFood("Lunch out", { kcal: 700, p: 40 }), 1, "serving", { id: "q" });
+    const back = foodForEntry(q, []);
+    expect(macrosFor(back.food, 0.5, "serving")).toMatchObject({ kcal: 350, p: 20 });
+    const ai = { id: "a", source: "ai", name: "Rice", amount: 200, unit: "g", grams: 200, kcal: 260, p: 5.4, c: 57, f: 0.6, fib: 0.8 };
+    expect(macrosFor(foodForEntry(ai, []).food, 100, "g").kcal).toBe(130);
+    expect(foodForEntry({ ...ai, amount: 0 }, [])).toBeNull();
+    expect(foodForEntry({ ...ai, grams: undefined }, [])).toBeNull();
   });
 });
 

@@ -300,6 +300,38 @@ export function makeEntry(food, amount, unit, { meal, id, at } = {}) {
   };
 }
 
+// The food behind a logged entry, for changing its amount. The original food
+// when it's still in your foods, history or the offline list (exact labels and
+// servings); otherwise one rebuilt from the entry's own numbers, scaled
+// linearly. `last` is the entry's amount, so the detail page opens on it.
+//   → { food, exact }  (null when the entry has no usable amount)
+export function foodForEntry(entry, lists = []) {
+  const amount = Number(entry?.amount);
+  if (!entry || !Number.isFinite(amount) || amount <= 0) return null;
+  const last = { amount, unit: entry.unit };
+  if (entry.foodId) {
+    for (const list of lists) {
+      const found = (list ?? []).find((f) => f.id === entry.foodId);
+      if (found && macrosFor(found, amount, entry.unit)) return { food: { ...found, last }, exact: true };
+    }
+  }
+  const scale = (by) => {
+    const out = {};
+    for (const k of MACROS) out[k] = (Number(entry[k]) || 0) / by;
+    return out;
+  };
+  const food = { id: entry.foodId, source: entry.source, name: entry.name, brand: entry.brand, last };
+  const grams = Number(entry.grams);
+  if (grams > 0) food.per100 = scale(grams / 100);
+  if (entry.unit === "serving") {
+    food.perServing = scale(amount);
+    if (grams > 0) food.serving = { label: entry.servingName ? `1 ${entry.servingName}` : "1 serving", grams: grams / amount };
+  } else if (!(grams > 0)) {
+    return null;
+  }
+  return { food, exact: false };
+}
+
 // A recipe from logged entries: per-serving numbers are the total ÷ servings.
 export function makeRecipe(name, entries, servings, id) {
   const s = Math.max(1, Number(servings) || 1);

@@ -77,10 +77,11 @@ Known limits: a weigh-in deleted on the Withings side isn't deleted in the app; 
   - **Log** opens a full-screen page: back arrow, the meal as a picker in the title (switch Breakfast / Lunch / Dinner / Snacks right there), search, **History / My meals / My foods** tabs, tiles for Barcode, Describe (only when AI is on), Quick add, New food. Each food row has a **+** that logs it at the amount you used last time and keeps the page open (toast with Undo), or tap the row for the detail page.
   - Food detail page: Serving size (the food's serving, Grams, Ounces, 100 g; switching keeps the same amount of food), Number of servings / Grams / Ounces, Meal, then a calorie ring split by carbs / fat / protein with each one's % and grams, and **Log to Breakfast**.
   - Settings → Nutrition now also takes carb and fat targets (optional).
+  - **Edit a logged food** (Dec 7, 2026): tap a food on a meal card to open the same detail page on the amount you logged; change the amount, unit or meal and **Save** (Undo in the toast), or **Remove**. It uses the original food when it's still in My foods, History or the offline list, otherwise it scales the logged numbers (`foodForEntry` in `src/lib/nutrition.js`).
 - [ ] **Owner to OK: Food replaced Library in the tab bar.** The library is now a "Peptide library" card at the bottom of My Stack. Five tabs is the most that fit one-handed; say if you'd rather have it the other way.
 - [ ] Optional: a free api.data.gov key in Settings → Nutrition (the shared key allows about 10 online searches an hour).
 
-Changed from the plan: USDA search and barcodes go **straight from the app**, not through the Worker. Both services allow it, nothing secret is involved, and it works before the Worker is set up. The weekly check-in became a running estimate on Progress rather than a separate weekly screen. Not built yet: micronutrients, editing a logged amount (remove and re-add for now). To refresh the bundled foods, run `scripts/build-foods.cjs` (instructions at its top).
+Changed from the plan: USDA search and barcodes go **straight from the app**, not through the Worker. Both services allow it, nothing secret is involved, and it works before the Worker is set up. The weekly check-in became a running estimate on Progress rather than a separate weekly screen. Not built yet: micronutrients. To refresh the bundled foods, run `scripts/build-foods.cjs` (instructions at its top).
 
 ### Phase 4: AI layer (built Dec 6, 2026; owner to review; needs the Worker plus an Anthropic key to switch on)
 

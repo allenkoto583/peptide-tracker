@@ -368,7 +368,27 @@ function MacroRing({ m }) {
   );
 }
 
-function FoodDetail({ food, mealId, setMealId, onLog }) {
+// Change the amount (or meal) of food you already logged: the same detail page,
+// opened on what you logged, with Save instead of Log.
+export function EditFoodSheet({ entry, food, onSave, onRemove, onClose }) {
+  const [mealId, setMealId] = useState(entry.meal);
+  return (
+    <Sheet page title="Edit food" onClose={onClose} onBack={onClose} backLabel="Back to food diary">
+      <FoodDetail
+        food={food}
+        mealId={mealId}
+        setMealId={setMealId}
+        submitLabel="Save"
+        onLog={(amount, unit) => onSave(food, amount, unit, mealId)}
+      />
+      <button className="text-button danger detail-remove" onClick={onRemove}>
+        Remove from {MEALS.find((m) => m.id === entry.meal)?.label.toLowerCase()}
+      </button>
+    </Sheet>
+  );
+}
+
+function FoodDetail({ food, mealId, setMealId, onLog, submitLabel }) {
   const options = servingOptions(food);
   const start = startingAmount(food);
   const [key, setKey] = useState(start.key);
@@ -466,7 +486,7 @@ function FoodDetail({ food, mealId, setMealId, onLog }) {
       </div>
 
       <button className="primary-button full" type="submit" disabled={!m}>
-        Log to {MEALS.find((x) => x.id === mealId)?.label}
+        {submitLabel ?? `Log to ${MEALS.find((x) => x.id === mealId)?.label}`}
       </button>
     </form>
   );

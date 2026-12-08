@@ -3921,6 +3921,29 @@ textarea.form-input {
   border-top: 1px solid var(--line);
 }
 
+/* The whole row (name, amount, calories) opens the edit page. */
+.meal-entry-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin-left: -8px;
+  padding: 0 8px;
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.meal-entry-main:active {
+  background: var(--surface-2);
+}
+
 .meal-entry .group-text {
   flex: 1;
   min-width: 0;
@@ -4126,6 +4149,16 @@ textarea.form-input {
 }
 
 /* ----- Food detail ----- */
+.text-button.danger {
+  color: var(--bad);
+}
+
+.detail-remove {
+  display: block;
+  margin: 6px auto 0;
+  padding: 0 16px;
+}
+
 .food-detail {
   display: flex;
   flex-direction: column;
