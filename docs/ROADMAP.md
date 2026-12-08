@@ -2,15 +2,15 @@
 
 The plan for growing the personal peptide tracker into one app that combines peptides, nutrition, body composition (Withings scale), recovery (WHOOP) and an AI coach. This file is the single place to see what's done, what's next, and what was decided. Update it at the end of every phase.
 
-_Last updated: December 6, 2026 (Phases 2–4 built overnight; Food tab redesigned in a meal-diary layout)_
+_Last updated: December 7, 2026 (owner reviewed Phases 1–4 and approved the layouts; merged into `main`; Phase 5 chosen: full morning push)_
 
 ## Where things stand
 
 | Branch | What's on it | On GitHub? |
 |---|---|---|
-| `main` | The live app (v1: library, stack, recon + BAC water tracking, sites, Today, dose logging). Deploys to https://allenkoto583.github.io/peptide-tracker/ on every push. | Yes |
+| `main` | The live app: v1 plus Phases 0–4 (merged Dec 7, 2026 at the owner's request). Deploys to https://allenkoto583.github.io/peptide-tracker/ on every push. | Yes |
 | `research/nutrition-wearables-coach` | The research report and notes only. | Yes |
-| `feature/health-hub` | All new work: research, Phase 0, the design rounds and Phase 1 onward. **Not merged into `main`, so the phone app doesn't have any of it yet.** | Yes |
+| `feature/health-hub` | All new work. Phases 0–4 are merged into `main`; Phase 5 is built here next. | Yes |
 
 Work continues on `feature/health-hub`. Merge into `main` (which deploys to the phone) only when the owner says so.
 
@@ -28,7 +28,7 @@ The order comes from the research report (`reports/Health app reverse engineerin
 - [x] `schemaVersion` on stored data (`peptide:schemaVersion`, now 2). Migrations live in `src/lib/migrations.js` and run once at startup in `src/main.jsx`.
 - [ ] Move storage from localStorage to IndexedDB (Dexie). Do this before the big new data (food logs, wearable days) arrives; localStorage is small and synchronous.
 
-### Phase 1: Outcomes, offline (done Dec 6, 2026; built overnight, owner to review)
+### Phase 1: Outcomes, offline (done Dec 6, 2026; owner reviewed Dec 7)
 
 No backend needed. Answers "is retatrutide working?" from data typed in by hand. Everything is on a new **Progress** tab (second tab), plus a **Daily log** card on Today and **Dose history / Your ladder** sections on each My Stack card.
 
@@ -40,11 +40,11 @@ No backend needed. Answers "is retatrutide working?" from data typed in by hand.
 - [x] **Estimated level curve**: one-compartment model (`src/lib/pk.js`), shown as % of the steady-state peak at the current dose, last 4 weeks plus a dashed "if no dose is logged" tail. Parameters in `peptides.js` → `pk`: retatrutide (t½ 144 h, Tmax assumed 24 h, **low confidence** tag), semaglutide (t½ 168 h, Tmax 48 h, label data). Other compounds have no human PK data, so no curve.
 - [x] **Plateau stats**: "Is it working?" card: trend change and %/week at each dose step (needs 2+ weigh-ins a week apart inside the step), and a plateau verdict for the current step against the owner's threshold (Settings → Plateau check; default 0.25%/week over 3 weeks; a dose change resets the clock).
 - [x] Tests: `npm test` (vitest) covers trend, plateau, phases, ladder, PK and the migration (30 tests).
-- [ ] **Owner review** (the owner asked for the phases to run back to back overnight; review everything together in the morning).
+- [x] **Owner review** (Dec 7, 2026: walked through with screenshots; no changes asked for).
 
 Known limits: the seeded first dose step assumes the current dose since the first logged dose; if the dose changed before, fix it in Dose history (that also fixes the level curve and per-step rates).
 
-### Phase 2: Backend + Withings + WHOOP (built Dec 6, 2026; owner to review; the server isn't deployed yet)
+### Phase 2: Backend + Withings + WHOOP (built Dec 6, 2026; owner reviewed Dec 7; the server isn't deployed yet)
 
 The backend is written and tested but **not deployed**: that needs a Cloudflare account and Withings / WHOOP developer apps in the owner's name. `worker/README.md` is the step-by-step (about 30 minutes). Until then, the **file import** gives the same screens from each service's data export.
 
@@ -62,7 +62,7 @@ The backend is written and tested but **not deployed**: that needs a Cloudflare 
 
 Known limits: a weigh-in deleted on the Withings side isn't deleted in the app; WHOOP history older than 180 days comes only from the file import.
 
-### Phase 3: Nutrition (built Dec 6, 2026; owner to review)
+### Phase 3: Nutrition (built Dec 6, 2026; owner reviewed and approved Dec 7)
 
 - [x] **Food tab** (`src/screens/FoodScreen.jsx`): day picker, calories against your target with what's left, protein / carbs / fat / fiber, the four meals, remove with Undo, "Copy yesterday" on an empty day (with Undo), "Save as recipe" when a meal has 2+ items, and the **Day complete** switch.
 - [x] **Adding food** (`AddFoodSheet.jsx`): search 322 bundled USDA foods offline; Recent; My foods and recipes; **Search the USDA database** online; **Scan** a barcode (Open Food Facts); **Quick add** (just numbers); **New food** from a label. Then one "How much?" step: amount in g, oz or servings (switching converts), live calories and macros, and the meal.
@@ -78,20 +78,20 @@ Known limits: a weigh-in deleted on the Withings side isn't deleted in the app; 
   - Food detail page: Serving size (the food's serving, Grams, Ounces, 100 g; switching keeps the same amount of food), Number of servings / Grams / Ounces, Meal, then a calorie ring split by carbs / fat / protein with each one's % and grams, and **Log to Breakfast**.
   - Settings → Nutrition now also takes carb and fat targets (optional).
   - **Edit a logged food** (Dec 7, 2026): tap a food on a meal card to open the same detail page on the amount you logged; change the amount, unit or meal and **Save** (Undo in the toast), or **Remove**. It uses the original food when it's still in My foods, History or the offline list, otherwise it scales the logged numbers (`foodForEntry` in `src/lib/nutrition.js`).
-- [ ] **Owner to OK: Food replaced Library in the tab bar.** The library is now a "Peptide library" card at the bottom of My Stack. Five tabs is the most that fit one-handed; say if you'd rather have it the other way.
+- [x] **Owner OK'd (Dec 7): Food replaced Library in the tab bar.** The library is now a "Peptide library" card at the bottom of My Stack. Five tabs is the most that fit one-handed; say if you'd rather have it the other way.
 - [ ] Optional: a free api.data.gov key in Settings → Nutrition (the shared key allows about 10 online searches an hour).
 
 Changed from the plan: USDA search and barcodes go **straight from the app**, not through the Worker. Both services allow it, nothing secret is involved, and it works before the Worker is set up. The weekly check-in became a running estimate on Progress rather than a separate weekly screen. Not built yet: micronutrients. To refresh the bundled foods, run `scripts/build-foods.cjs` (instructions at its top).
 
-### Phase 4: AI layer (built Dec 6, 2026; owner to review; needs the Worker plus an Anthropic key to switch on)
+### Phase 4: AI layer (built Dec 6, 2026; owner reviewed Dec 7; needs the Worker plus an Anthropic key to switch on)
 
 - [x] `src/lib/coach.js`: morning-note rules (severe side effects, weight trend vs goal, plateau, your ladder rules met, HRV vs 30-day normal, yesterday's food, weigh-in gaps); a data snapshot for chat; two chat tools that compute over it (`get_days`, `summarize`); a red-flag filter (emergencies go to 911 / 988 / prescriber without calling the AI); a dose check that replaces any reply naming a dose you don't already have; a numbers check for the AI note; meal-estimate cleanup.
 - [x] Worker `/api/ai/card` (Haiku 5.5), `/api/ai/meal` and `/api/ai/chat` (Sonnet 5.5 with server-side fallback), a daily cap (`AI_DAILY_CAP`, default 60, table `ai_usage`), and `/api/sync` reports whether AI is on. Setup steps: `worker/README.md` → "Optional: the AI coach".
 - [x] **This morning** card on Today (`MorningCard.jsx`, above Last night): the facts work offline with no AI. With AI on, they're rewritten once a day (cached in `peptide:coach`), the rewrite may only repeat the facts' numbers, and "Show the facts" switches back.
 - [x] **Coach** (`CoachSheet.jsx`, from "Ask the coach"): starter questions, a chat thread, red flags answered on the phone without sending anything.
 - [x] **Describe a meal** on the Log page (text or photo → review with editable grams → log). Only appears when AI is on.
-- [x] Tests: 145 total; 56 coach scenarios (16 red flags + 6 near-misses, the dose check, the numbers check, every morning rule, tools, meal cleanup) and 16 Worker AI tests against a fake Anthropic API (cap, errors, models, JSON output, tool loop, dose replacement).
-- [ ] **Owner to OK: the "This morning" card on Today** is a layout addition.
+- [x] Tests: 145 at the time (148 with food editing); 56 coach scenarios (16 red flags + 6 near-misses, the dose check, the numbers check, every morning rule, tools, meal cleanup) and 16 Worker AI tests against a fake Anthropic API (cap, errors, models, JSON output, tool loop, dose replacement).
+- [x] **Owner OK'd (Dec 7): the "This morning" card on Today.**
 - [ ] Owner's setup when wanted: an Anthropic Console API key → `ANTHROPIC_API_KEY` on the Worker (see the README).
 
 Original plan:
@@ -101,7 +101,7 @@ Original plan:
 - Morning card on app open; chat with typed tools; red-flag filter; number check; a 30–50 scenario test set.
 - Models: Sonnet 5.5 (`claude-sonnet-5-5`) for photos and chat, Haiku 5.5 (`claude-haiku-5-5`) for daily cards. API key in the Worker, with a daily call cap.
 
-### Phase 5: Proactive delivery (not started: waiting on the owner's decision)
+### Phase 5: Proactive delivery (owner chose the full morning push, Dec 7, 2026; in progress)
 
 - Scheduled morning card and evening review via Web Push (works only for the installed Home Screen app, iOS 16.4+). Requires a daily summary of peptide data on the server, so decide first whether on-open cards are enough.
 
@@ -109,9 +109,9 @@ Assessment (Dec 6, 2026), so the owner can decide:
 - **What it would take**: the app asks for notification permission (only from a button tap, an iOS rule) and gives the Worker a push subscription; the Worker gets a VAPID key pair (two more secrets) and a morning cron; the service worker shows the notification. About a day of work.
 - **The catch**: the morning note is computed on the phone from data that lives only on the phone. For a push to say anything useful ("down 1.2 lb a week, your ladder rules are met"), the phone would have to upload a daily summary of dose, weight, food and side-effect data to the Worker. Today the Worker holds only Withings / WHOOP data. A push that just says "Good morning, open the app" needs no data upload.
 - **Recommendation**: use the on-open "This morning" card for a couple of weeks first. If you find you want a nudge, start with a plain reminder push (no health data leaves the phone), e.g. "Log your weigh-in" at a time you pick, and only add a data summary if that isn't enough.
-- **Decide**: (1) on-open only, (2) plain reminders, or (3) full morning note by push (uploads a daily summary). Also: the iPhone's iOS version (needs 16.4+).
+- **Decided (Dec 7, 2026): (3) full morning note by push.** The phone uploads a small daily summary to the owner's own Worker, which sends the note each morning. Still to confirm: the iPhone's iOS version (needs 16.4+), and the app must be opened from the Home Screen icon to allow notifications.
 
-### Phase 6: Publishing (optional, later; not started)
+### Phase 6: Publishing (owner: not now, Dec 7, 2026)
 
 Nothing to build until the owner decides to publish. What's already set up for it: personal mode is a switch (Settings), the app never invents a dose, all data stays on the phone, AI keys stay on a server. The list below is what a public release would still need:
 
@@ -130,9 +130,11 @@ Nothing to build until the owner decides to publish. What's already set up for i
 - **Dose policy (personal mode)**: the owner writes their own titration ladder (the steps and the rules for moving up). The app only checks those rules and reports when they're met ("4 weeks at this dose; your rule says you can move to step 3"). It never invents a dose number. Keep it behind a "personal mode" switch so it can be turned off for any published build.
 - **Withings**: the owner's account is more than 5 years old, so the new Withings+ paywall for third-party data sharing doesn't apply (no Withings+ subscription). The scale already syncs into the WHOOP app.
 - **Design inspiration**: MyFitnessPal (soft, rounded, friendly) and Pep AI (status summary above the dose list). Use as inspiration, never copy.
+- **Layouts approved** (owner, Dec 7, 2026): Food in the tab bar (Library moved to a card in My Stack), the meal-diary Food pages, and the "This morning" card on Today.
+- **Proactive delivery** (owner, Dec 7, 2026): full morning push, with a daily summary uploaded to the owner's own Worker. **Publishing**: not now.
 - **Food tab layout** (owner, Dec 6, 2026): Food keeps its own tab. Follow MyFitnessPal's diary system (meals on one page, tap a meal to log, search, pick an amount) in our own navy / mint theme; the app stays peptide-first, so Today is still the front page.
 - **Phone app first**: skip website-only design rules (state in the URL, SEO, hover-only controls, desktop layouts).
-- **Git**: no pull request yet. Pushing branches is fine when asked; merging into `main` deploys to the phone, so only on request.
+- **Git**: no pull request yet. Pushing branches is fine when asked; merging into `main` deploys to the phone, so only on request. (Dec 7, 2026: the owner asked to merge Phases 0–4.)
 - **Storage**: stay on localStorage (not IndexedDB) for now. A year of food logs is about 650 KB, well inside the limit, and a storage move is risky. Revisit if the backup file passes ~2 MB.
 - **Food data**: `peptide:foodlog` (by date: entries with their own calories and macros, plus `complete`), `peptide:myfoods` (your foods and recipes), `peptide:recentfoods` (last 40). An entry keeps its numbers, so editing a food later doesn't rewrite history.
 - **Wearable data**: `peptide:body` (Withings weigh-ins), `peptide:wearable` (WHOOP days by date), `peptide:connection` (Worker address, key, sync cursor; the key is stripped from backups).
