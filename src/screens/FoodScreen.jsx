@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import Icon from "../components/Icon.jsx";
 import Sheet from "../components/Sheet.jsx";
 import AddFoodSheet, { EditFoodSheet } from "../components/AddFoodSheet.jsx";
-import { MEALS, amountText, dayOf, foodForEntry, genericFoods, makeEntry, makeRecipe, totals } from "../lib/nutrition.js";
+import { MEALS, amountText, dayOf, foodForEntry, loadFoods, makeEntry, makeRecipe, totals } from "../lib/nutrition.js";
 import { addDays } from "../lib/dates.js";
 import { todayISO } from "../lib/doseCalc.js";
 import { newId } from "../lib/protocol.js";
@@ -10,7 +10,6 @@ import { newId } from "../lib/protocol.js";
 const fmt = (n) => Math.round(n).toLocaleString();
 const MEAL_ICON = { breakfast: "mealBreakfast", lunch: "mealLunch", dinner: "mealDinner", snacks: "mealSnack" };
 const WEEKDAY = ["S", "M", "T", "W", "T", "F", "S"];
-let GENERIC = null; // the offline list, built the first time a food is edited
 
 function dateTitle(date, today) {
   if (date === today) return "Today";
@@ -109,9 +108,9 @@ export default function FoodScreen({
   }
 
   const [editing, setEditing] = useState(null); // { entry, food, exact }
-  function edit(entry) {
-    GENERIC ??= genericFoods();
-    const found = foodForEntry(entry, [myFoods, recentFoods, GENERIC]);
+  async function edit(entry) {
+    const offline = await loadFoods().catch(() => []);
+    const found = foodForEntry(entry, [myFoods, recentFoods, offline]);
     if (found) setEditing({ entry, ...found });
   }
 

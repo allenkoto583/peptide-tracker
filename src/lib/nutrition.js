@@ -6,17 +6,19 @@
 //   { id, source: "usda" | "off" | "custom" | "recipe", name, brand?,
 //     per100: { kcal, p, c, f, fib },          // per 100 g (absent for recipes)
 //     serving?: { label, grams },               // one serving, when known
+//     portions?: [{ label: "1 cup, chopped", grams }],  // household measures (USDA)
 //     perServing?: { kcal, p, c, f, fib },      // recipes and quick adds
+//     common?: rank, aliases?: [...], alt?, start?: { unit, count },  // everyday foods
 //     fdcId?, barcode?, items? (recipe) }
+//
+// A portion is logged with unit "pt:<its label>", e.g. "pt:1 large".
 //
 // A log entry keeps its own numbers, so editing a food later never rewrites
 // what was already eaten:
-//   { id, meal, name, brand?, foodId?, source, amount, unit: "g" | "oz" | "serving",
-//     grams?, kcal, p, c, f, fib, at }
+//   { id, meal, name, brand?, foodId?, source, amount, unit: "g" | "oz" | "serving" | "pt:…",
+//     servingName?, grams?, kcal, p, c, f, fib, at }
 //
 // The food log is { "yyyy-mm-dd": { entries: [...], complete: bool } }.
-
-import { GENERIC_FOODS } from "../data/foods.js";
 
 export const MEALS = [
   { id: "breakfast", label: "Breakfast" },
@@ -30,15 +32,33 @@ const MACROS = ["kcal", "p", "c", "f", "fib"];
 
 const r1 = (v) => Math.round((Number(v) || 0) * 10) / 10;
 
-export function genericFoods() {
-  return GENERIC_FOODS.map(([fdcId, name, kcal, p, c, f, fib]) => ({
-    id: `usda-${fdcId}`,
-    source: "usda",
-    fdcId,
-    name,
-    per100: { kcal, p, c, f, fib },
-  }));
+// One row of src/data/foods.js → a food.
+export function foodFromRow([fdcId, name, kcal, p, c, f, fib, portions, common]) {
+  const food = { id: `usda-${fdcId}`, source: "usda", fdcId, name, per100: { kcal, p, c, f, fib } };
+  if (portions?.length) food.portions = portions.map(([label, grams]) => ({ label, grams }));
+  if (common) {
+    const [rank, aliases, start, alt] = common;
+    food.common = rank;
+    food.aliases = aliases ? aliases.split("|") : [];
+    if (start) food.start = { unit: start[0], count: start[1] };
+    if (alt) food.alt = alt;
+  }
+  return food;
 }
+
+// The offline list (USDA SR Legacy plus the everyday foods on top), about
+// 7,300 foods. Loaded on first use so it doesn't slow down opening the app.
+let offline = null;
+export function loadFoods() {
+  offline ??= import("../data/foods.js").then((m) => m.FOODS.map(foodFromRow));
+  return offline;
+}
+
+export const portionOf = (food, unit) =>
+  typeof unit === "string" && unit.startsWith("pt:") ? (food?.portions ?? []).find((x) => x.label === unit.slice(3)) ?? null : null;
+
+// "pt:1 cup, chopped" → "cup, chopped"
+const portionName = (unit) => unit.slice(3).replace(/^1\s+/, "");
 
 // Grams for an amount in a unit (null for "serving" without a gram weight).
 export function gramsFor(food, amount, unit) {
@@ -47,7 +67,8 @@ export function gramsFor(food, amount, unit) {
   if (unit === "g") return n;
   if (unit === "oz") return n * OZ;
   if (unit === "serving") return food?.serving?.grams ? n * food.serving.grams : null;
-  return null;
+  const portion = portionOf(food, unit);
+  return portion ? n * portion.grams : null;
 }
 
 // Nutrition for an amount of a food → { kcal, p, c, f, fib, grams }.
@@ -101,8 +122,9 @@ export function servingName(food) {
 
 export function amountText(entry) {
   const n = Number(entry.amount);
-  const num = Number.isInteger(n) ? String(n) : String(r1(n));
+  const num = Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100); // "0.25 cup"
   if (entry.unit === "serving") return entry.servingName ? `${num} ${entry.servingName}` : `${num} serving${n === 1 ? "" : "s"}`;
+  if (String(entry.unit).startsWith("pt:")) return `${num} ${entry.servingName ?? portionName(entry.unit)}`;
   return `${num} ${entry.unit}`;
 }
 
@@ -120,6 +142,10 @@ export function servingOptions(food) {
     const withG = g && !/\d\s*g\b/i.test(label) ? `${label} (${Math.round(g)} g)` : label;
     opts.push({ key: "serving", label: withG, unit: "serving", per: 1, count: "Servings" });
   }
+  for (const p of food?.per100 ? (food.portions ?? []) : []) {
+    const unit = `pt:${p.label}`;
+    opts.push({ key: unit, label: `${p.label} (${fmtGrams(p.grams)} g)`, unit, per: 1, count: "Servings" });
+  }
   opts.push(
     { key: "g", label: "Grams", unit: "g", per: 1, count: "Grams" },
     { key: "oz", label: "Ounces", unit: "oz", per: 1, count: "Ounces" },
@@ -128,14 +154,20 @@ export function servingOptions(food) {
   return opts;
 }
 
-// Where the detail page starts: the amount you logged last time, else one
-// serving, else 100 g.
+const fmtGrams = (g) => (g >= 10 ? String(Math.round(g)) : String(r1(g)));
+
+// Where the detail page starts: the amount you logged last time, else the
+// everyday food's usual amount ("4 oz", "1 large"), else one serving, else 100 g.
 export function startingAmount(food) {
   const opts = servingOptions(food);
   const last = food?.last;
   if (last && Number(last.amount) > 0) {
-    const o = opts.find((x) => x.unit === last.unit && x.per === 1) ?? opts[0];
-    if (o.unit === last.unit) return { key: o.key, count: Number(last.amount) };
+    const o = opts.find((x) => x.unit === last.unit && x.per === 1);
+    if (o) return { key: o.key, count: Number(last.amount) };
+  }
+  const start = food?.start;
+  if (start && Number(start.count) > 0 && opts.some((x) => x.key === start.unit)) {
+    return { key: start.unit, count: Number(start.count) };
   }
   if (opts[0].key === "serving") return { key: "serving", count: 1 };
   return { key: "g", count: 100 };
@@ -146,7 +178,7 @@ export function foodLine(food) {
   const { key, count } = startingAmount(food);
   const o = servingOptions(food).find((x) => x.key === key);
   const m = macrosFor(food, count * o.per, o.unit);
-  const amount = amountText({ amount: count * o.per, unit: o.unit, servingName: servingName(food) });
+  const amount = amountText({ amount: count * o.per, unit: o.unit, servingName: o.unit === "serving" ? servingName(food) : undefined });
   return [m ? `${m.kcal} kcal` : null, amount, food.brand].filter(Boolean).join(", ");
 }
 
@@ -171,29 +203,100 @@ function norm(s) {
     .trim();
 }
 
-// Every query word must appear; earlier and whole-word matches rank higher,
-// and shorter names win ties ("Eggs" before "Eggs, scrambled, with cheese").
+// "eggs" → "egg", "tomatoes" → "tomato", "berries" → "berry": so plural and
+// singular find the same foods.
+export function stem(w) {
+  if (w.length > 4 && w.endsWith("ies")) return `${w.slice(0, -3)}y`;
+  if (w.length > 4 && /(oes|ches|shes|sses|xes)$/.test(w)) return w.slice(0, -2);
+  if (w.length > 3 && w.endsWith("s") && !/(ss|us|is)$/.test(w)) return w.slice(0, -1);
+  return w;
+}
+
+const toWords = (s) => norm(s).split(" ").filter(Boolean).map(stem);
+
+// Words that mark a prepared or mixed dish. A plain search ("chicken") ranks
+// those lower, unless the word was typed.
+const DISH = /\b(with|sauce|soup|fast food|restaurant|frozen|canned|dry mix|prepared|entree|sandwich|babyfood|imitation|dehydrated|school lunch)\b/g;
+
+// Per food, worked out once: its words by field.
+const indexCache = new WeakMap();
+function indexOf(food) {
+  let ix = indexCache.get(food);
+  if (!ix) {
+    const name = norm(food.name);
+    ix = {
+      name: toWords(food.name),
+      nameText: name,
+      brand: toWords(food.brand ?? ""),
+      aliases: (food.aliases ?? []).map(toWords),
+      alt: toWords(food.alt ?? ""),
+      segments: String(food.name).split(",").length,
+      dish: (name.match(DISH) ?? []).length,
+    };
+    indexCache.set(food, ix);
+  }
+  return ix;
+}
+
+// How well one typed word fits a list of words: 0 exact, more is worse,
+// null no match. "chick" fits "chicken" as a prefix.
+function fit(q, words, exact, prefix) {
+  let best = null;
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    let s = null;
+    if (exact != null && w === q) s = exact;
+    else if (prefix != null && q.length >= 2 && w.startsWith(q)) s = prefix;
+    if (s != null && (best == null || s + i * 0.4 < best)) best = s + i * 0.4;
+  }
+  return best;
+}
+
+// Food search, ranked the way the big trackers do it: the everyday foods
+// first (in their own order, cooked before raw), then the rest of the list
+// by how closely the name fits. Every typed word has to match the name, the
+// brand, another name the food goes by, or its full USDA name.
 export function searchFoods(foods, query, limit = 30) {
-  const words = norm(query).split(" ").filter(Boolean);
-  if (!words.length) return [];
+  const qs = toWords(query);
+  if (!qs.length) return [];
+  const phrase = qs.join(" ");
+  const typedDish = (norm(query).match(DISH) ?? []).length > 0;
   const scored = [];
   for (const food of foods) {
-    const hay = norm(`${food.name} ${food.brand ?? ""}`);
+    const ix = indexOf(food);
     let score = 0;
     let ok = true;
-    for (const w of words) {
-      const i = hay.indexOf(w);
-      if (i === -1) {
+    let whole = true; // every word matched a whole word, not just its start
+    for (const q of qs) {
+      // Whole-word matches first; a word's start ("chick") only if none.
+      let s = null;
+      const exact = [fit(q, ix.name, 0, null), fit(q, ix.brand, 2, null), ...ix.aliases.map((a) => fit(q, a, 2, null)), fit(q, ix.alt, 8, null)];
+      for (const x of exact) if (x != null && (s == null || x < s)) s = x;
+      if (s == null) {
+        whole = false;
+        const starts = [fit(q, ix.name, null, 3), fit(q, ix.brand, null, 5), ...ix.aliases.map((a) => fit(q, a, null, 5)), fit(q, ix.alt, null, 11)];
+        for (const x of starts) if (x != null && (s == null || x < s)) s = x;
+      }
+      if (s == null && q.length >= 3 && ix.nameText.includes(q)) s = 20; // "nut" in "peanut"
+      if (s == null) {
         ok = false;
         break;
       }
-      score += i;
-      const before = i === 0 || hay[i - 1] === " ";
-      const after = i + w.length === hay.length || hay[i + w.length] === " ";
-      if (!before) score += 30;
-      if (!after) score += 8;
+      score += s;
     }
-    if (ok) scored.push({ food, score: score + hay.length * 0.15 });
+    if (!ok) continue;
+    if (ix.aliases.some((a) => a.join(" ") === phrase)) score -= 6;
+    if (food.common) {
+      // In their own order; a half-typed word ("bread" in "breaded") lifts them less.
+      score += (whole ? -10 : -6) + food.common * 0.04;
+      if (qs.length > 1 && ix.name.slice(0, qs.length).join(" ") === phrase) score -= 4;
+    } else {
+      if (ix.name[0] === qs[0]) score -= 3;
+      if (ix.name.slice(0, qs.length).join(" ") === phrase) score -= 4;
+      score += ix.name.length * 0.6 + (ix.segments - 1) * 1.5;
+      if (!typedDish) score += ix.dish * 4;
+    }
+    scored.push({ food, score });
   }
   return scored.sort((a, b) => a.score - b.score).slice(0, limit).map((x) => x.food);
 }
@@ -289,7 +392,8 @@ export function makeEntry(food, amount, unit, { meal, id, at } = {}) {
     source: food.source,
     amount: Number(amount),
     unit,
-    servingName: unit === "serving" ? (servingName(food) ?? undefined) : undefined,
+    servingName:
+      unit === "serving" ? (servingName(food) ?? undefined) : String(unit).startsWith("pt:") ? portionName(unit) : undefined,
     grams: m.grams ?? undefined,
     kcal: m.kcal,
     p: m.p,
@@ -309,6 +413,7 @@ export function foodForEntry(entry, lists = []) {
   const amount = Number(entry?.amount);
   if (!entry || !Number.isFinite(amount) || amount <= 0) return null;
   const last = { amount, unit: entry.unit };
+  const isPortion = String(entry.unit).startsWith("pt:");
   if (entry.foodId) {
     for (const list of lists) {
       const found = (list ?? []).find((f) => f.id === entry.foodId);
@@ -323,9 +428,12 @@ export function foodForEntry(entry, lists = []) {
   const food = { id: entry.foodId, source: entry.source, name: entry.name, brand: entry.brand, last };
   const grams = Number(entry.grams);
   if (grams > 0) food.per100 = scale(grams / 100);
-  if (entry.unit === "serving") {
+  if (entry.unit === "serving" || isPortion) {
+    // A measure the food no longer has ("1 large") comes back as its serving.
+    const name = entry.servingName ?? (isPortion ? portionName(entry.unit) : null);
     food.perServing = scale(amount);
-    if (grams > 0) food.serving = { label: entry.servingName ? `1 ${entry.servingName}` : "1 serving", grams: grams / amount };
+    if (grams > 0) food.serving = { label: name ? `1 ${name}` : "1 serving", grams: grams / amount };
+    last.unit = "serving";
   } else if (!(grams > 0)) {
     return null;
   }

@@ -5,7 +5,7 @@ import BarcodeScanner from "./BarcodeScanner.jsx";
 import {
   MEALS,
   foodLine,
-  genericFoods,
+  loadFoods,
   macrosFor,
   quickFood,
   searchFoods,
@@ -15,7 +15,6 @@ import {
 import { lookupBarcode, searchUsda } from "../lib/foodApi.js";
 import { aiAvailable, aiMeal, photoForAi } from "../lib/ai.js";
 
-const GENERIC = genericFoods();
 const TABS = [
   { id: "history", label: "History" },
   { id: "meals", label: "My meals" },
@@ -79,15 +78,26 @@ export default function AddFoodSheet({
   const searchRef = useRef(null);
   const abortRef = useRef(null);
   useEffect(() => () => abortRef.current?.abort(), []);
+  // The offline list (about 7,300 foods) loads when this page opens.
+  const [offline, setOffline] = useState(null);
+  useEffect(() => {
+    let live = true;
+    loadFoods()
+      .then((foods) => live && setOffline(foods))
+      .catch(() => live && setOffline([]));
+    return () => {
+      live = false;
+    };
+  }, []);
   const canDescribe = aiAvailable(connection);
 
   const mealLabel = MEALS.find((m) => m.id === mealId)?.label ?? "Snacks";
   const local = useMemo(() => {
     if (!query.trim()) return [];
     const mine = searchFoods([...myFoods, ...recentFoods.filter((r) => !myFoods.some((m) => m.id === r.id))], query, 8);
-    const generic = searchFoods(GENERIC, query, 25).filter((g) => !mine.some((m) => m.id === g.id));
+    const generic = offline ? searchFoods(offline, query, 30).filter((g) => !mine.some((m) => m.id === g.id)) : [];
     return [...mine, ...generic];
-  }, [query, myFoods, recentFoods]);
+  }, [query, myFoods, recentFoods, offline]);
 
   const tabFoods =
     tab === "history"
@@ -116,7 +126,9 @@ export default function AddFoodSheet({
     setBusy(true);
     try {
       const foods = await searchUsda(q, usdaKey, { signal: ac.signal });
-      setOnline({ query: q, foods });
+      // Ranked like the offline list; anything USDA matched on other words goes last.
+      const ranked = searchFoods(foods, q, foods.length);
+      setOnline({ query: q, foods: [...ranked, ...foods.filter((f) => !ranked.includes(f))] });
     } catch (err) {
       if (err?.name !== "AbortError") setOnline({ query: q, error: err.message });
     } finally {

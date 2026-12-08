@@ -1,15 +1,19 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import {
   amountText,
   foodForEntry,
   foodFromOff,
   foodsFromFdc,
-  genericFoods,
+  foodLine,
+  loadFoods,
   macrosFor,
   makeEntry,
   makeRecipe,
   quickFood,
   searchFoods,
+  servingOptions,
+  startingAmount,
+  stem,
   totals,
   unitsFor,
 } from "./nutrition.js";
@@ -88,22 +92,98 @@ describe("changing a logged amount", () => {
 });
 
 describe("search", () => {
-  const foods = genericFoods();
-  it("finds offline USDA foods by every word, best match first", () => {
-    const r = searchFoods(foods, "egg whole");
-    expect(r.slice(0, 3).map((f) => f.name)).toContain("Eggs, Grade A, Large, egg whole");
-    expect(r[0].name).toMatch(/^Eggs?, /);
-    expect(searchFoods(foods, "chicken breast raw")[0].name).toMatch(/Chicken, breast/);
-    expect(searchFoods(foods, "zzqx")).toEqual([]);
+  let foods;
+  beforeAll(async () => {
+    foods = await loadFoods();
   });
+  const names = (q, n = 8) => searchFoods(foods, q, n).map((f) => f.name);
+
+  it("puts the everyday foods first, cooked before raw", () => {
+    expect(names("chicken", 4)).toEqual(["Chicken breast, cooked", "Chicken breast, raw", "Chicken thigh, cooked", "Chicken thigh, raw"]);
+    expect(names("chicken", 10).every((n) => /chicken/i.test(n))).toBe(true);
+    expect(names("chicken", 10).some((n) => /soup|sandwich|fast food|sauce/i.test(n))).toBe(false);
+    expect(names("ground beef", 2)).toEqual(["Ground beef 90/10, cooked", "Ground beef 90/10, raw"]);
+    expect(names("rice", 1)).toEqual(["White rice, cooked"]);
+    expect(names("milk", 1)).toEqual(["Milk, 2%"]);
+  });
+
+  it("treats plurals, half-typed words and other names alike", () => {
+    expect(names("eggs", 3)).toEqual(names("egg", 3));
+    expect(names("egg", 1)).toEqual(["Egg, whole"]);
+    expect(names("chick", 1)).toEqual(["Chicken breast, cooked"]);
+    expect(names("grilled chicken", 1)).toEqual(["Chicken breast, cooked"]);
+    expect(names("strawberries", 1)).toEqual(["Strawberries"]);
+    expect(names("pb", 1)).toEqual(["Peanut butter"]);
+    expect(names("zzqx")).toEqual([]);
+  });
+
+  it("finds the full USDA list underneath, by its plain name", () => {
+    expect(names("chicken thigh", 3).slice(2)[0]).toMatch(/^Chicken, thigh/);
+    expect(names("broccoli raab", 1)).toEqual(["Broccoli raab, cooked"]);
+    // A common food is still found by the words of its full USDA name.
+    expect(names("breast meat only roasted", 1)).toEqual(["Chicken breast, cooked"]);
+  });
+
+  it("starts each everyday food at a usual amount", () => {
+    const by = (n) => foods.find((f) => f.name === n);
+    expect(foodLine(by("Chicken breast, cooked"))).toBe("187 kcal, 4 oz");
+    expect(foodLine(by("Egg, whole"))).toBe("72 kcal, 1 large");
+    expect(foodLine(by("White rice, dry"))).toMatch(/0\.25 cup$/);
+    for (const f of foods.filter((x) => x.common)) {
+      const { key } = startingAmount(f);
+      expect(servingOptions(f).some((o) => o.key === key), f.name).toBe(true);
+    }
+    expect(foods.filter((f) => f.common).length).toBeGreaterThan(200);
+    expect(foods.length).toBeGreaterThan(7000);
+  });
+
   it("has sane numbers in the bundled list", () => {
+    const off = [];
     for (const f of foods) {
-      const { kcal, p, c, f: fat } = f.per100;
+      const { kcal, p, c, f: fat, fib } = f.per100;
       expect(kcal).toBeGreaterThanOrEqual(0);
       expect(kcal).toBeLessThan(950);
-      // Atwater sanity: energy roughly matches the macros (loose, fiber/alcohol vary).
-      expect(Math.abs(kcal - (4 * p + 4 * c + 9 * fat))).toBeLessThan(Math.max(60, kcal * 0.3));
+      if (/wine|beer|liquor|distilled|alcohol|sake/i.test(f.name)) continue; // alcohol carries its own calories
+      // Energy roughly matches the macros (fiber counted at 2 kcal/g). USDA
+      // uses each food's own factors, so allow a loose margin and a few misses.
+      const est = 4 * p + 4 * Math.max(0, c - fib) + 2 * fib + 9 * fat;
+      if (Math.abs(kcal - est) >= Math.max(60, kcal * 0.3)) off.push(f.name);
     }
+    expect(off.length, off.join("; ")).toBeLessThan(foods.length * 0.01);
+    for (const f of foods) for (const p of f.portions ?? []) expect(p.grams, `${f.name}: ${p.label}`).toBeGreaterThan(0);
+  });
+});
+
+describe("household measures", () => {
+  const egg = {
+    id: "usda-1",
+    source: "usda",
+    name: "Egg, whole",
+    per100: { kcal: 143, p: 12.6, c: 0.7, f: 9.5, fib: 0 },
+    portions: [
+      { label: "1 large", grams: 50 },
+      { label: "1 cup", grams: 243 },
+    ],
+  };
+  it("offers each measure with its weight, and logs it by name", () => {
+    expect(servingOptions(egg).map((o) => o.label)).toEqual(["1 large (50 g)", "1 cup (243 g)", "Grams", "Ounces", "100 g"]);
+    const e = makeEntry(egg, 2, "pt:1 large", { meal: "breakfast" });
+    expect(e).toMatchObject({ unit: "pt:1 large", servingName: "large", grams: 100, kcal: 143 });
+    expect(amountText(e)).toBe("2 large");
+    expect(startingAmount({ ...egg, last: { amount: 3, unit: "pt:1 large" } })).toEqual({ key: "pt:1 large", count: 3 });
+  });
+  it("edits a measured entry exactly, or as servings when the measure is gone", () => {
+    const e = makeEntry(egg, 2, "pt:1 large", { meal: "breakfast" });
+    const exact = foodForEntry({ ...e, foodId: egg.id }, [[egg]]);
+    expect(exact.exact).toBe(true);
+    expect(macrosFor(exact.food, 2, "pt:1 large").kcal).toBe(143);
+    const rebuilt = foodForEntry({ ...e, foodId: "usda-gone" }, [[egg]]);
+    expect(rebuilt.exact).toBe(false);
+    expect(rebuilt.food.serving).toEqual({ label: "1 large", grams: 50 });
+    expect(startingAmount(rebuilt.food)).toEqual({ key: "serving", count: 2 });
+  });
+  it("singular and plural words stem alike", () => {
+    expect(["eggs", "tomatoes", "berries", "chips", "hummus", "glass"].map(stem)).toEqual(["egg", "tomato", "berry", "chip", "hummus", "glass"]);
   });
 });
 

@@ -34,8 +34,9 @@ export async function searchUsda(query, apiKey, { signal } = {}) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         query: String(query).trim(),
-        pageSize: 25,
-        dataType: ["Foundation", "SR Legacy", "Survey (FNDDS)", "Branded"],
+        pageSize: 40,
+        // SR Legacy is already on the phone; this adds mixed dishes and brands.
+        dataType: ["Survey (FNDDS)", "Branded"],
       }),
     });
   } catch (err) {

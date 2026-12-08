@@ -2,7 +2,7 @@
 
 The plan for growing the personal peptide tracker into one app that combines peptides, nutrition, body composition (Withings scale), recovery (WHOOP) and an AI coach. This file is the single place to see what's done, what's next, and what was decided. Update it at the end of every phase.
 
-_Last updated: December 7, 2026 (Phase 5, the morning push, built and merged into `main` at the owner’s request)_
+_Last updated: December 8, 2026 (food database rebuilt the MyFitnessPal way, on `feature/health-hub`; not merged yet)_
 
 ## Where things stand
 
@@ -10,7 +10,7 @@ _Last updated: December 7, 2026 (Phase 5, the morning push, built and merged int
 |---|---|---|
 | `main` | The live app: v1 plus Phases 0–5 (merged Dec 7, 2026 at the owner's request). Deploys to https://allenkoto583.github.io/peptide-tracker/ on every push. | Yes |
 | `research/nutrition-wearables-coach` | The research report and notes only. | Yes |
-| `feature/health-hub` | All new work. Phases 0–5 are merged into `main`. | Yes |
+| `feature/health-hub` | All new work. Phases 0–5 are merged into `main`; the food database rebuild (Dec 8) is here, not merged yet. | Yes |
 
 Work continues on `feature/health-hub`. Merge into `main` (which deploys to the phone) only when the owner says so.
 
@@ -65,7 +65,7 @@ Known limits: a weigh-in deleted on the Withings side isn't deleted in the app; 
 ### Phase 3: Nutrition (built Dec 6, 2026; owner reviewed and approved Dec 7)
 
 - [x] **Food tab** (`src/screens/FoodScreen.jsx`): day picker, calories against your target with what's left, protein / carbs / fat / fiber, the four meals, remove with Undo, "Copy yesterday" on an empty day (with Undo), "Save as recipe" when a meal has 2+ items, and the **Day complete** switch.
-- [x] **Adding food** (`AddFoodSheet.jsx`): search 322 bundled USDA foods offline; Recent; My foods and recipes; **Search the USDA database** online; **Scan** a barcode (Open Food Facts); **Quick add** (just numbers); **New food** from a label. Then one "How much?" step: amount in g, oz or servings (switching converts), live calories and macros, and the meal.
+- [x] **Adding food** (`AddFoodSheet.jsx`): search the bundled food list offline (rebuilt Dec 8, see below); Recent; My foods and recipes; **Search the USDA database** online; **Scan** a barcode (Open Food Facts); **Quick add** (just numbers); **New food** from a label. Then one "How much?" step: amount in g, oz or servings (switching converts), live calories and macros, and the meal.
 - [x] **Barcode scanner**: the phone's own detector where there is one; on iPhone a reader (zxing) that loads only when you tap Scan and is served from the app itself. You can always type the number instead.
 - [x] **Calories burned** (Progress, `src/lib/tdee.js`): MacroFactor-style arithmetic, intake on complete days minus the trend-weight change × 3,500 kcal/lb, over the last 21 days (at least 14 complete days). Marked **low confidence** after a dose change, with gaps, or with few weigh-ins, and says why. Before there's enough data it shows progress toward 14 days.
 - [x] **Goal → calorie number**: Settings → Nutrition takes your own calorie and protein targets and a goal (lose / maintain / gain, as % of body weight a week). Progress turns the goal into a calorie number and offers **Use as my target**; it never sets one on its own.
@@ -82,6 +82,14 @@ Known limits: a weigh-in deleted on the Withings side isn't deleted in the app; 
 - [ ] Optional: a free api.data.gov key in Settings → Nutrition (the shared key allows about 10 online searches an hour).
 
 Changed from the plan: USDA search and barcodes go **straight from the app**, not through the Worker. Both services allow it, nothing secret is involved, and it works before the Worker is set up. The weekly check-in became a running estimate on Progress rather than a separate weekly screen. Not built yet: micronutrients. To refresh the bundled foods, run `scripts/build-foods.cjs` (instructions at its top).
+
+**Food database rebuild (Dec 8, 2026, owner asked after finding search "kind of weird").** The old list was 322 lab-tested USDA "Foundation" foods with lab names and almost no cooked foods; online search added every sauce and brand. Now it follows how MyFitnessPal and the other big trackers work (their own lists are private, mostly member-typed, and can't be copied, so this copies the structure, not the data):
+- [x] **Everyday foods first** (MyFitnessPal's "Best Match" idea): `scripts/common-foods.cjs` picks 211 foods with plain names ("Chicken breast, cooked"), other words people type ("grilled chicken", "hamburger meat", "pb"), and a usual starting amount (4 oz of meat, 1 large egg, 1 cup of rice). Their order is the ranking. **Cooked before raw** (owner's choice).
+- [x] **The full USDA SR Legacy list underneath** (about 7,300 foods, public domain), with USDA's household measures in the serving menu ("1 breast (172 g)", "1 cup, chopped (140 g)", "1 large (50 g)"), lab wording trimmed. Baby foods and a few niche groups are left out. Two misleading USDA measures are hidden (a 85 g "piece" of wing, a 139 g "slice" of French bread).
+- [x] **Search ranked like theirs**: your own foods and history first, then everyday foods, then the rest by how closely the name fits; plurals match ("eggs" = "egg"); half-typed words match ("chick"); mixed dishes, sauces, fast food and restaurant items drop down unless typed. Online USDA search now only adds mixed dishes and brands, ranked the same way.
+- [x] The list loads when the food page opens (182 KB compressed), so the app still opens fast; it's cached for offline use.
+- [x] Tests: 178 (search order for everyday queries, plurals, aliases, measures, editing a measured entry, data sanity).
+- [ ] Owner to try on the phone after merging.
 
 ### Phase 4: AI layer (built Dec 6, 2026; owner reviewed Dec 7; needs the Worker plus an Anthropic key to switch on)
 
@@ -147,6 +155,7 @@ Nothing to build until the owner decides to publish. What's already set up for i
 - **Phone app first**: skip website-only design rules (state in the URL, SEO, hover-only controls, desktop layouts).
 - **Git**: no pull request yet. Pushing branches is fine when asked; merging into `main` deploys to the phone, so only on request. (Dec 7, 2026: the owner asked to merge Phases 0–4, then Phase 5.)
 - **Storage**: stay on localStorage (not IndexedDB) for now. A year of food logs is about 650 KB, well inside the limit, and a storage move is risky. Revisit if the backup file passes ~2 MB.
+- **Food database** (owner, Dec 8, 2026): copy how MyFitnessPal's database is organised (everyday foods first, household measures, popularity order), built from public USDA data; cooked versions rank before raw.
 - **Food data**: `peptide:foodlog` (by date: entries with their own calories and macros, plus `complete`), `peptide:myfoods` (your foods and recipes), `peptide:recentfoods` (last 40). An entry keeps its numbers, so editing a food later doesn't rewrite history.
 - **Morning push data**: `peptide:push` (on/off, time, the subscription's address, a fingerprint of the last upload). The Worker keeps only the subscription, your time and time zone, and three days of note sentences.
 - **Wearable data**: `peptide:body` (Withings weigh-ins), `peptide:wearable` (WHOOP days by date), `peptide:connection` (Worker address, key, sync cursor; the key is stripped from backups).
