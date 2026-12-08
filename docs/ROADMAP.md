@@ -2,15 +2,15 @@
 
 The plan for growing the personal peptide tracker into one app that combines peptides, nutrition, body composition (Withings scale), recovery (WHOOP) and an AI coach. This file is the single place to see what's done, what's next, and what was decided. Update it at the end of every phase.
 
-_Last updated: December 8, 2026 (food database rebuilt the MyFitnessPal way, on `feature/health-hub`; not merged yet)_
+_Last updated: December 8, 2026 (food database rebuilt the MyFitnessPal way and merged into `main` at the owner's request)_
 
 ## Where things stand
 
 | Branch | What's on it | On GitHub? |
 |---|---|---|
-| `main` | The live app: v1 plus Phases 0–5 (merged Dec 7, 2026 at the owner's request). Deploys to https://allenkoto583.github.io/peptide-tracker/ on every push. | Yes |
+| `main` | The live app: v1 plus Phases 0–5 and the food database rebuild (merged Dec 7–8, 2026 at the owner's request). Deploys to https://allenkoto583.github.io/peptide-tracker/ on every push. | Yes |
 | `research/nutrition-wearables-coach` | The research report and notes only. | Yes |
-| `feature/health-hub` | All new work. Phases 0–5 are merged into `main`; the food database rebuild (Dec 8) is here, not merged yet. | Yes |
+| `feature/health-hub` | All new work. Phases 0–5 and the food database rebuild are merged into `main`. | Yes |
 
 Work continues on `feature/health-hub`. Merge into `main` (which deploys to the phone) only when the owner says so.
 
@@ -89,7 +89,8 @@ Changed from the plan: USDA search and barcodes go **straight from the app**, no
 - [x] **Search ranked like theirs**: your own foods and history first, then everyday foods, then the rest by how closely the name fits; plurals match ("eggs" = "egg"); half-typed words match ("chick"); mixed dishes, sauces, fast food and restaurant items drop down unless typed. Online USDA search now only adds mixed dishes and brands, ranked the same way.
 - [x] The list loads when the food page opens (182 KB compressed), so the app still opens fast; it's cached for offline use.
 - [x] Tests: 178 (search order for everyday queries, plurals, aliases, measures, editing a measured entry, data sanity).
-- [ ] Owner to try on the phone after merging.
+- [x] Merged into `main` (Dec 8, 2026, owner's request).
+- [ ] Owner to try it on the phone.
 
 ### Phase 4: AI layer (built Dec 6, 2026; owner reviewed Dec 7; needs the Worker plus an Anthropic key to switch on)
 
@@ -153,7 +154,7 @@ Nothing to build until the owner decides to publish. What's already set up for i
 - **Proactive delivery** (owner, Dec 7, 2026): full morning push, with a daily summary uploaded to the owner's own Worker. **Publishing**: not now.
 - **Food tab layout** (owner, Dec 6, 2026): Food keeps its own tab. Follow MyFitnessPal's diary system (meals on one page, tap a meal to log, search, pick an amount) in our own navy / mint theme; the app stays peptide-first, so Today is still the front page.
 - **Phone app first**: skip website-only design rules (state in the URL, SEO, hover-only controls, desktop layouts).
-- **Git**: no pull request yet. Pushing branches is fine when asked; merging into `main` deploys to the phone, so only on request. (Dec 7, 2026: the owner asked to merge Phases 0–4, then Phase 5.)
+- **Git**: no pull request yet. Pushing branches is fine when asked; merging into `main` deploys to the phone, so only on request. (Dec 7, 2026: the owner asked to merge Phases 0–4, then Phase 5; Dec 8: the food database rebuild.)
 - **Storage**: stay on localStorage (not IndexedDB) for now. A year of food logs is about 650 KB, well inside the limit, and a storage move is risky. Revisit if the backup file passes ~2 MB.
 - **Food database** (owner, Dec 8, 2026): copy how MyFitnessPal's database is organised (everyday foods first, household measures, popularity order), built from public USDA data; cooked versions rank before raw.
 - **Food data**: `peptide:foodlog` (by date: entries with their own calories and macros, plus `complete`), `peptide:myfoods` (your foods and recipes), `peptide:recentfoods` (last 40). An entry keeps its numbers, so editing a food later doesn't rewrite history.
