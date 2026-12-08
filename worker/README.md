@@ -147,6 +147,58 @@ replaced.
 Rough cost: Haiku writes the morning note (a fraction of a cent a day), Sonnet
 handles chat and meal estimates (about a cent or two per question or photo).
 
+## Optional: morning push (Phase 5)
+
+With this, Today's "This morning" note arrives as a notification at a time you
+pick, with what's due today at the top. It needs an iPhone on **iOS 16.4 or
+later**, and the app opened from its **Home Screen icon** (Safari tabs can't
+get notifications).
+
+1. **Make the push key pair** (once; run from the `worker` folder):
+
+   ```powershell
+   node scripts/make-keys.mjs push
+   ```
+
+   It prints `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`.
+2. **Public half:** in `wrangler.toml`, under `[vars]`, remove the `#` in front
+   of the `VAPID_PUBLIC_KEY` line and paste the public key between the quotes.
+   It isn't secret.
+3. **Private half** goes in as a secret (paste it when asked):
+
+   ```powershell
+   npx wrangler secret put VAPID_PRIVATE_KEY
+   ```
+
+4. **Update the database** (adds the two push tables; safe to run again):
+
+   ```powershell
+   npx wrangler d1 execute peptides --remote --file=schema.sql
+   ```
+
+5. **Deploy** again (`npm run deploy`). The schedule changes to every 10
+   minutes, which is how it catches your chosen time.
+6. **On the iPhone:** open Peptides from the Home Screen, tap **Sync**, then
+   Settings → Morning push → pick a time → **Turn on** → Allow. Tap **Send a
+   test** to check it arrives.
+
+What gets sent to the Worker: the next three mornings' note sentences and the
+list of what's due (names, amounts, time of day). Nothing else from your logs.
+Last night's HRV comes from the WHOOP data the Worker already has. The Worker
+keeps three days of sentences, plus your time and time zone. With the AI coach
+on, Haiku words the note, and only if every number in it matches.
+
+Good to know:
+
+- Keep the key pair. Making a new one means turning the push off and on again
+  in the app.
+- A note goes out at most once a day, only when there's something to say, and
+  not at all if the Worker is more than 3 hours late (say, after an outage).
+- The sentences are refreshed whenever the app syncs. If you don't open the
+  app for three days, the pushes stop until you do.
+- Optional: `VAPID_SUBJECT` under `[vars]` sets the contact address Apple sees
+  with each push. It defaults to the Worker's address.
+
 ## Good to know
 
 - **Body fat from a scale** is an estimate that swings a lot day to day. The
@@ -169,6 +221,8 @@ handles chat and meal estimates (about a cent or two per question or photo).
 - `src/index.js`: routes, token refresh, pulling. `src/providers.js`: the two APIs.
   `src/ai.js`: the AI routes (`/api/ai/card`, `/meal`, `/chat`); their rules and
   guard rails live in `../src/lib/coach.js`, shared with the app.
+  `src/push.js`: the morning push (sign-up, the schedule, the message);
+  `src/webpush.js`: Web Push encryption (RFC 8291) and VAPID (RFC 8292) on WebCrypto.
   `src/store.js`: D1 access (plus an in-memory copy for tests). `src/crypto.js`: AES-GCM, HMAC.
 - Data conversion is shared with the app: `../src/lib/wearables.js`.
 - Tests run with the app's: `npm test` in the project root. `test/ai.test.js`

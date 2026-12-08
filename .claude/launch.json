@@ -4,14 +4,38 @@
     {
       "name": "peptide-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 5173
     },
     {
       "name": "worker-local",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["worker/node_modules/wrangler/bin/wrangler.js", "dev", "-c", "worker/wrangler.toml", "--port", "8787", "--local"],
+      "runtimeArgs": [
+        "worker/node_modules/wrangler/bin/wrangler.js",
+        "dev",
+        "-c",
+        "worker/wrangler.toml",
+        "--port",
+        "8787",
+        "--local"
+      ],
       "port": 8787
+    },
+    {
+      "name": "peptide-preview",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "preview",
+        "--",
+        "--port",
+        "4173",
+        "--strictPort"
+      ],
+      "port": 4173
     }
   ]
 }

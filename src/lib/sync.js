@@ -14,7 +14,7 @@ export function isConfigured(conn) {
   return !!(workerBase(conn?.url) && conn?.key);
 }
 
-async function call(conn, path, { method = "GET", body, signal } = {}) {
+export async function call(conn, path, { method = "GET", body, signal } = {}) {
   const base = workerBase(conn?.url);
   if (!base || !conn?.key) throw new Error("Add your Worker address and key first.");
   let res;

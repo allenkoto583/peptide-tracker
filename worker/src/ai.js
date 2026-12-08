@@ -90,7 +90,7 @@ You get a few facts the app computed. Rewrite them as one short, warm paragraph 
 Use only the numbers in the facts, written the same way. Add no new numbers, advice, diagnoses or dose suggestions.
 Plain words, no greeting, no exclamation marks, no emoji.`;
 
-async function card(ctx, { items } = {}) {
+export async function card(ctx, { items } = {}) {
   const list = (items ?? []).filter((i) => i?.text).slice(0, 6);
   if (!list.length) return { text: null };
   const msg = await client(ctx).messages.create({

@@ -21,6 +21,8 @@ import { combinedWeights, mergeBody, mergeDays } from "./lib/wearables.js";
 import { fetchChanges, isConfigured, syncAll } from "./lib/sync.js";
 import { addDays } from "./lib/dates.js";
 import { buildSnapshot, morningItems } from "./lib/coach.js";
+import { pushDays } from "./lib/pushNote.js";
+import { uploadDays } from "./lib/push.js";
 import CoachSheet from "./components/CoachSheet.jsx";
 
 const TABS = [
@@ -137,6 +139,41 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [todayStr, series, plateau, focusLadder?.status, focusLadder?.stepIndex, foodlog, settings, wearable, symptoms, allWeights]
   );
+  // Morning push (Phase 5): the next three mornings' lines, worked out the
+  // same way as the card above (ladder checked for each date), sent to the
+  // Worker whenever they change.
+  const [push, setPush] = useLocalStorageState("push", { on: false, time: "07:00", endpoint: null, sig: null });
+  const pushPlan = useMemo(() => {
+    if (!push.on) return null;
+    return pushDays({
+      today: todayStr,
+      stack,
+      itemsFor: (date) =>
+        morningItems({
+          today: date,
+          series,
+          plateau,
+          ladder: settings.personalMode && focusItem ? evaluateLadder({ item: focusItem, symptoms, plateau, today: date }) : null,
+          foodlog,
+          settings,
+          wearable,
+          symptoms,
+          weighInDates: allWeights.map((w) => w.date),
+        }),
+    });
+  }, [push.on, todayStr, stack, series, plateau, focusItem, foodlog, settings, wearable, symptoms, allWeights]);
+  const pushSig = pushPlan ? JSON.stringify(pushPlan) : null;
+  useEffect(() => {
+    if (!pushPlan || pushSig === push.sig || !isConfigured(connection)) return;
+    const t = setTimeout(() => {
+      uploadDays(connection, pushPlan)
+        .then(() => setPush((p) => ({ ...p, sig: pushSig, uploadedAt: new Date().toISOString() })))
+        .catch(() => {}); // tried again on the next change or app open
+    }, 2000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pushSig, push.sig, connection.url, connection.key]);
+
   const makeSnapshot = () =>
     buildSnapshot({ today: todayStr, series, foodlog, wearable, doses, stack, symptoms, settings, items: morning });
 
@@ -624,6 +661,8 @@ export default function App() {
           onSync={syncWearables}
           onImport={importWearables}
           healthCounts={{ body: body.length, days: Object.keys(wearable).length, lastBody: body.at(-1)?.date ?? null }}
+          push={push}
+          setPush={setPush}
         />
       )}
       {renderSheet()}

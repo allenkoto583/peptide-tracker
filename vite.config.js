@@ -10,7 +10,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       // Precache the self-hosted font too, so the app looks right offline.
-      workbox: { globPatterns: ['**/*.{js,css,html,woff2,png}'] },
+      // push-sw.js (in public/) adds the morning push handlers.
+      workbox: { globPatterns: ['**/*.{js,css,html,woff2,png}'], importScripts: ['push-sw.js'] },
       // Let the plugin inherit Vite's `base` above; don't hardcode an
       // absolute path so it stays correct on GitHub Pages.
       manifest: {

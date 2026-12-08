@@ -15,6 +15,7 @@
 //   POST /api/pull                      fetch new data now               [key]
 //   GET  /api/sync?since=<cursor>       records changed since the cursor [key]
 //   POST /api/disconnect/:provider      forget a service's tokens        [key]
+//   *    /api/ai/*, /api/push/*         the AI coach and the morning push (ai.js, push.js) [key]
 //   POST /webhook/whoop                 WHOOP events (signed)
 //   *    /webhook/withings/:secret      Withings notifications
 // [key] = needs `Authorization: Bearer <APP_KEY>`, the owner's private key.
@@ -33,6 +34,8 @@ import {
 } from "./providers.js";
 import { normalizeWhoop, normalizeWithings } from "../../src/lib/wearables.js";
 import { handleAi } from "./ai.js";
+import { handlePush, sendMorning, vapidFrom } from "./push.js";
+import { addDays } from "../../src/lib/dates.js";
 
 const DAY = 86400000;
 const STATE_TTL = 10 * 60000;
@@ -245,7 +248,7 @@ async function status(ctx) {
       lastError: cur?.last_error ?? null,
     };
   }
-  return json({ ok: true, providers: out, ai: !!ctx.env.ANTHROPIC_API_KEY });
+  return json({ ok: true, providers: out, ai: !!ctx.env.ANTHROPIC_API_KEY, push: !!vapidFrom(ctx.env) });
 }
 
 async function sync(ctx, url) {
@@ -263,6 +266,7 @@ async function sync(ctx, url) {
     cursor: rows.length ? rows[rows.length - 1].updated_at : since,
     more: rows.length === SYNC_PAGE,
     ai: !!ctx.env.ANTHROPIC_API_KEY,
+    push: !!vapidFrom(ctx.env),
   });
 }
 
@@ -332,6 +336,7 @@ export async function handle(req, ctx) {
         return withCors(json({ ok: true }));
       }
       if (path.startsWith("/api/ai/") && req.method === "POST") return withCors(await handleAi(ctx, path.slice(8), req));
+      if (path.startsWith("/api/push/")) return withCors(await handlePush(ctx, path.slice(10), req));
     } catch (err) {
       return withCors(json({ error: String(err?.message ?? err).slice(0, 300) }, 500));
     }
@@ -355,14 +360,25 @@ function makeCtx(env, execCtx) {
 
 export { makeSeq };
 
+// Every 10 minutes: the morning push checks; on the hour and half hour, also
+// pull from Withings / WHOOP. The pull goes first, so last night's WHOOP
+// numbers are in when a note goes out.
+export async function scheduledRun(ctx, scheduledTime = ctx.now()) {
+  const minute = new Date(scheduledTime).getUTCMinutes();
+  if (minute % 30 < 10) {
+    await ctx.store.pruneStates(ctx.now() - STATE_TTL);
+    await ctx.store.pruneWebhooks(ctx.now() - 7 * DAY);
+    await ctx.store.prunePushSummaries(addDays(new Date(ctx.now()).toISOString().slice(0, 10), -7));
+    await pullAll(ctx);
+  }
+  return sendMorning(ctx);
+}
+
 export default {
   fetch(req, env, execCtx) {
     return handle(req, makeCtx(env, execCtx));
   },
-  async scheduled(_event, env, execCtx) {
-    const ctx = makeCtx(env, execCtx);
-    await ctx.store.pruneStates(ctx.now() - STATE_TTL);
-    await ctx.store.pruneWebhooks(ctx.now() - 7 * DAY);
-    await pullAll(ctx);
+  scheduled(event, env, execCtx) {
+    return scheduledRun(makeCtx(env, execCtx), event?.scheduledTime);
   },
 };

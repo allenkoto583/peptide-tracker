@@ -2,7 +2,7 @@
 
 The plan for growing the personal peptide tracker into one app that combines peptides, nutrition, body composition (Withings scale), recovery (WHOOP) and an AI coach. This file is the single place to see what's done, what's next, and what was decided. Update it at the end of every phase.
 
-_Last updated: December 7, 2026 (owner reviewed Phases 1–4 and approved the layouts; merged into `main`; Phase 5 chosen: full morning push)_
+_Last updated: December 7, 2026 (Phase 5, the morning push, built on `feature/health-hub`; not merged into `main` yet)_
 
 ## Where things stand
 
@@ -10,7 +10,7 @@ _Last updated: December 7, 2026 (owner reviewed Phases 1–4 and approved the la
 |---|---|---|
 | `main` | The live app: v1 plus Phases 0–4 (merged Dec 7, 2026 at the owner's request). Deploys to https://allenkoto583.github.io/peptide-tracker/ on every push. | Yes |
 | `research/nutrition-wearables-coach` | The research report and notes only. | Yes |
-| `feature/health-hub` | All new work. Phases 0–4 are merged into `main`; Phase 5 is built here next. | Yes |
+| `feature/health-hub` | All new work. Phases 0–4 are merged into `main`; Phase 5 (morning push) is built here and waits for the owner's OK to merge. | Yes |
 
 Work continues on `feature/health-hub`. Merge into `main` (which deploys to the phone) only when the owner says so.
 
@@ -101,7 +101,18 @@ Original plan:
 - Morning card on app open; chat with typed tools; red-flag filter; number check; a 30–50 scenario test set.
 - Models: Sonnet 5.5 (`claude-sonnet-5-5`) for photos and chat, Haiku 5.5 (`claude-haiku-5-5`) for daily cards. API key in the Worker, with a daily call cap.
 
-### Phase 5: Proactive delivery (owner chose the full morning push, Dec 7, 2026; in progress)
+### Phase 5: Proactive delivery (built Dec 7, 2026; needs the Worker, its push keys, and an iPhone on iOS 16.4+ to switch on)
+
+- [x] **Settings → Morning push** (`PushSettings.jsx`, only shown once a Worker is connected): pick a time, **Turn on** (asks for notification permission from the tap, as iOS requires), **Send a test**, **Turn off**. Explains itself when it can't work: not opened from the Home Screen, iOS too old, the Worker has no push keys, or notifications are off for the app.
+- [x] What leaves the phone: when the app syncs, the next three mornings' "This morning" sentences (trend, ladder, food, side effects, weigh-in gaps) plus what's due ("Retatrutide 4 mg, evening"). Nothing else. Built by `src/lib/pushNote.js`; uploaded only when it changes (`peptide:push` remembers a fingerprint). HRV is not sent: the Worker adds it from the WHOOP data it already holds.
+- [x] Worker: `/api/push/key`, `/subscribe`, `/unsubscribe`, `/summary`, `/test`; tables `push_subs` and `push_summary` (summaries older than 7 days are pruned). The cron now runs every 10 minutes: pulling Withings / WHOOP still happens every 30, and each run sends any morning note that's due.
+- [x] The note: title "This morning", body "Due today: …" then the sentences. Sent once a day, at or after your time in your own time zone; skipped on a day with nothing to say or when the Worker is more than 3 hours late. With AI on, Haiku rewrites the sentences, and the rewrite is used only if its numbers match (same check as the Today card). A subscription the push service says is gone is deleted.
+- [x] Web Push written from scratch on WebCrypto (`worker/src/webpush.js`: RFC 8291 encryption, RFC 8292 VAPID), checked byte for byte against the RFC's worked example. `public/push-sw.js` shows the notification and opens the app on tap.
+- [x] Tests: 172 (24 new: encryption, VAPID signing, sign-up, the schedule and time zones, quiet days, lateness, expired subscriptions, HRV, AI wording, the test push, the phone-side summary). Played end to end locally (wrangler + the production build, with a fake push service).
+- [ ] Not verified: a real notification on the owner's iPhone. That needs the deployed Worker with push keys (`worker/README.md` → "Optional: morning push").
+- [ ] Owner's setup when wanted: the push keys on the Worker, then Settings → Morning push → Turn on, from the Home Screen app.
+
+Original plan:
 
 - Scheduled morning card and evening review via Web Push (works only for the installed Home Screen app, iOS 16.4+). Requires a daily summary of peptide data on the server, so decide first whether on-open cards are enough.
 
@@ -137,6 +148,7 @@ Nothing to build until the owner decides to publish. What's already set up for i
 - **Git**: no pull request yet. Pushing branches is fine when asked; merging into `main` deploys to the phone, so only on request. (Dec 7, 2026: the owner asked to merge Phases 0–4.)
 - **Storage**: stay on localStorage (not IndexedDB) for now. A year of food logs is about 650 KB, well inside the limit, and a storage move is risky. Revisit if the backup file passes ~2 MB.
 - **Food data**: `peptide:foodlog` (by date: entries with their own calories and macros, plus `complete`), `peptide:myfoods` (your foods and recipes), `peptide:recentfoods` (last 40). An entry keeps its numbers, so editing a food later doesn't rewrite history.
+- **Morning push data**: `peptide:push` (on/off, time, the subscription's address, a fingerprint of the last upload). The Worker keeps only the subscription, your time and time zone, and three days of note sentences.
 - **Wearable data**: `peptide:body` (Withings weigh-ins), `peptide:wearable` (WHOOP days by date), `peptide:connection` (Worker address, key, sync cursor; the key is stripped from backups).
 - **Impeccable**: design hook on; `buildPath` is `code`; DESIGN.md is intentionally **not** compacted (keep the rules readable).
 

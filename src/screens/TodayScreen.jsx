@@ -14,6 +14,7 @@ import {
   restDayOf,
   restDaysRemaining,
   scheduleLabel,
+  timingPriority,
 } from "../lib/scheduleCalc.js";
 import { fmtShort, fmtTime } from "../lib/format.js";
 import TodaySummary from "../components/TodaySummary.jsx";
@@ -24,16 +25,6 @@ import MorningCard from "../components/MorningCard.jsx";
 // On Today the status sits beside the compound's name, so it says what it's
 // about: the vial, not the compound.
 const STATUS_LABEL = { fresh: "Vial fresh", warning: "Vial expiring", expired: "Vial expired" };
-
-function timingPriority(timing) {
-  const t = (timing || "").toLowerCase();
-  if (/\bam\b|morning|fasted/.test(t)) return 0;
-  if (/\bpm\b|afternoon|midday|noon/.test(t)) return 1;
-  if (/evening/.test(t)) return 2;
-  if (/night|bedtime|bed|sleep/.test(t)) return 3;
-  if (!timing) return 5;
-  return 4;
-}
 
 function todayLabel() {
   return new Date().toLocaleDateString(undefined, {

@@ -107,6 +107,17 @@ export function isDueToday(item, today = new Date()) {
   }
 }
 
+// Sort order for the day: morning, afternoon, evening, night, then the rest.
+export function timingPriority(timing) {
+  const t = (timing || "").toLowerCase();
+  if (/\bam\b|morning|fasted/.test(t)) return 0;
+  if (/\bpm\b|afternoon|midday|noon/.test(t)) return 1;
+  if (/evening/.test(t)) return 2;
+  if (/night|bedtime|bed|sleep/.test(t)) return 3;
+  if (!timing) return 5;
+  return 4;
+}
+
 // Short, human-readable string describing the schedule
 export function scheduleLabel(schedule) {
   if (!schedule) return "Daily";

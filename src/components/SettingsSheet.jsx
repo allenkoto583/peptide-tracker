@@ -4,6 +4,8 @@ import { exportBackup, restoreBackup, validateBackup } from "../lib/backup.js";
 import { DEFAULT_SETTINGS } from "../lib/settings.js";
 import HealthDataSettings from "./HealthDataSettings.jsx";
 import NutritionSettings from "./NutritionSettings.jsx";
+import PushSettings from "./PushSettings.jsx";
+import { isConfigured } from "../lib/sync.js";
 
 // App-level settings: goals that the Progress screen checks against, the
 // personal-mode switch for the dose ladder, and backup / restore (everything
@@ -67,6 +69,8 @@ export default function SettingsSheet({
   onSync,
   onImport,
   healthCounts,
+  push,
+  setPush,
 }) {
   const fileRef = useRef(null);
   const [message, setMessage] = useState(null); // { kind, text }
@@ -205,6 +209,8 @@ export default function SettingsSheet({
         onImport={onImport}
         counts={healthCounts}
       />
+
+      {isConfigured(connection) && <PushSettings connection={connection} push={push} setPush={setPush} />}
 
       <section className="sheet-group">
         <h3>Backup</h3>

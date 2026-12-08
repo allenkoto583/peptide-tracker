@@ -3161,6 +3161,34 @@ textarea.form-input {
   min-height: 68px;
 }
 
+/* Settings → Morning push: two one-line rows, then the buttons. */
+.push-card {
+  margin: 0 0 14px;
+}
+
+.push-card .detail-row {
+  min-height: 60px;
+  padding: 8px 0;
+}
+
+.push-card input.detail-input {
+  width: auto;
+  min-width: 9.5rem;
+}
+
+.push-label {
+  font-weight: 700;
+}
+
+.push-off-state {
+  font-weight: 700;
+}
+
+.push-stop {
+  align-self: center;
+  padding: 0 16px;
+}
+
 .provider-list .group-sub {
   white-space: normal;
 }
